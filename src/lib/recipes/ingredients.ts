@@ -39,6 +39,17 @@ export function formatQuantity(value: Num): string {
   return String(Number(q.toFixed(2)))
 }
 
+// Metric amounts are shown as decimals, never kitchen fractions (REQ-1.12).
+const METRIC_UNITS = new Set(['ml', 'l', 'g', 'kg'])
+
+/** An amount as shown for its unit: "2.5 g", but "2 1/2 cup". */
+export function formatAmount(value: Num, unit?: string | null): string {
+  const q = toNumber(value)
+  if (q === null) return ''
+  if (unit && METRIC_UNITS.has(unit.trim().toLowerCase())) return String(Number(q.toFixed(2)))
+  return formatQuantity(q)
+}
+
 const UNICODE_FRACTIONS: Record<string, string> = {
   '½': ' 1/2', '⅓': ' 1/3', '⅔': ' 2/3', '¼': ' 1/4', '¾': ' 3/4', '⅛': ' 1/8', '⅜': ' 3/8', '⅝': ' 5/8', '⅞': ' 7/8',
 }
@@ -73,8 +84,8 @@ export type IngredientParts = {
 /** The line as shown: "1 1/2-2 cup flour, sifted". Same as buildRawText in seed-validate.mjs. */
 export function buildRawText(i: IngredientParts): string {
   const parts: string[] = []
-  let amount = formatQuantity(i.quantity)
-  if (amount && toNumber(i.quantityMax ?? null) !== null) amount += `-${formatQuantity(i.quantityMax)}`
+  let amount = formatAmount(i.quantity, i.unit)
+  if (amount && toNumber(i.quantityMax ?? null) !== null) amount += `-${formatAmount(i.quantityMax, i.unit)}`
   if (amount) parts.push(amount)
   if (i.unit?.trim()) parts.push(i.unit.trim())
   if (i.name?.trim()) parts.push(i.name.trim())

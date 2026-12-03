@@ -1,11 +1,14 @@
 // One recipe page layout for catalog recipes, saved copies, and private recipes
 // (REQ-1.5). The page passes in its buttons as `actions`.
-// The photo, servings control, unit toggle, and Cooking Mode come with their M3 issues.
+// The ingredients and steps, with the servings control and unit toggle, are in
+// ScaledRecipe (REQ-1.11 to REQ-1.15). The photo and Cooking Mode come with their M3 issues.
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { isWebLink } from '@/lib/catalog'
 import { formatMinutes, totalMinutes, type RecipeView } from '@/lib/recipes/view'
+import type { UnitSystem } from '@/lib/units'
+import { ScaledRecipe, type KeepOption } from '@/components/ScaledRecipe'
 
 /** For a saved copy: how the catalog original compares now (REQ-2.6). */
 export type OriginalStatus = { status: 'same' | 'updated' | 'unavailable'; catalogId: string }
@@ -14,14 +17,17 @@ export function RecipeDetail({
   recipe: r,
   actions,
   original,
+  unitSystem = 'original',
+  keep = null,
 }: {
   recipe: RecipeView
   actions?: ReactNode
   original?: OriginalStatus | null
+  unitSystem?: UnitSystem // where the unit toggle starts (REQ-7.8)
+  keep?: KeepOption | null // what "keep this scaled version" does here (REQ-1.14)
 }) {
   const facts: [string, string][] = []
-  if (r.cuisine) facts.push(['Cuisine', r.cuisine])
-  if (r.servings) facts.push(['Servings', String(r.servings)])
+  if (r.cuisine) facts.push(['Cuisine', r.cuisine]) // servings are in the servings control
   const prep = formatMinutes(r.prepMinutes)
   const cook = formatMinutes(r.cookMinutes)
   const total = formatMinutes(totalMinutes(r))
@@ -96,33 +102,11 @@ export function RecipeDetail({
         or its owner, and isn’t checked by Forkful. Read product labels, and ask about allergies when cooking for others.
       </p>
 
-      <div className="recipe-body">
-        <section aria-labelledby="ingredients-heading">
-          <h2 id="ingredients-heading">Ingredients</h2>
-          {r.ingredients.length ? (
-            <ul className="ingredient-list">
-              {r.ingredients.map((i) => (
-                <li key={i.position}>{i.rawText}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="hint">No ingredients listed.</p>
-          )}
-        </section>
-
-        <section aria-labelledby="steps-heading">
-          <h2 id="steps-heading">Steps</h2>
-          {r.steps.length ? (
-            <ol className="step-list">
-              {r.steps.map((s, n) => (
-                <li key={n}>{s}</li>
-              ))}
-            </ol>
-          ) : (
-            <p className="hint">No steps listed.</p>
-          )}
-        </section>
-      </div>
+      <ScaledRecipe
+        recipe={{ id: r.id, servings: r.servings, ingredients: r.ingredients, steps: r.steps }}
+        initialSystem={unitSystem}
+        keep={keep}
+      />
 
       {r.notes && (
         <section aria-labelledby="notes-heading" className="recipe-notes">

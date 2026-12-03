@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Jest coverage reports (npm run test:coverage); never committed:
+    "coverage/**",
   ]),
 ]);
 

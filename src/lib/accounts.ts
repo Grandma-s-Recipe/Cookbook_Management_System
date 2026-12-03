@@ -9,6 +9,7 @@ import { linkEmail, sendEmail } from '@/lib/email'
 import { burnPasswordCheck, hashPassword, verifyPassword } from '@/lib/auth/password'
 import { generateToken, hashToken } from '@/lib/auth/tokens'
 import { normalizeEmail, validateEmail, validatePassword, validateUsername } from '@/lib/auth/validation'
+import type { UnitSystem } from '@/lib/units'
 
 const VERIFY_HOURS = 24 // REQ-8.6
 const RESET_HOURS = 1 // REQ-9.5
@@ -258,4 +259,11 @@ export async function cleanupExpired(): Promise<{ users: number; sessions: numbe
 
 function isUniqueViolation(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505'
+}
+
+// --- Profile preference (REQ-7.8) -------------------------------------------------
+
+/** Save which units the recipe pages start in: 'original', 'us', or 'metric'. */
+export async function setUnitPreference(userId: string, system: UnitSystem): Promise<void> {
+  await appDb()`update app.users set unit_preference = ${system} where user_id = ${userId}`
 }

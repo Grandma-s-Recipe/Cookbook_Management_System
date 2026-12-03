@@ -33,7 +33,7 @@ We track work on the project board, which has three columns:
 | --- | --- |
 | **Backlog** | Planned, not started. Ordered with the most important at the top. |
 | **In progress** | Someone is working on it now. Every card here has an assignee. |
-| **Done** | Merged into `main` and working on the deployed site. |
+| **Done** | Pushed to `main` and working on the deployed site. |
 
 Rules:
 
@@ -41,7 +41,7 @@ Rules:
 - **Assign yourself** before moving a card to In progress.
 - **Limit work in progress** to two cards each, so work gets finished rather than half-started.
 - **Bugs go on the board too.** Put them at the top of Backlog if they block something.
-- **Link the PR to its issue** by writing `Closes #<issue>` in the PR description. The issue closes, and its card moves to Done, when the PR is merged. Check the change works on the deployed site afterwards.
+- **Close the issue from the commit** by writing `Closes #<issue>` in the commit message. The issue closes, and its card moves to Done, when that commit reaches `main`. Check the change works on the deployed site afterwards. If an issue was finished over several commits, close it by hand with a short comment saying what was done.
 - At the weekly check-in, review the board together, reorder the Backlog, and pick what's next.
 
 Use `requirements.md` to look up the requirement IDs for a card. The board is the only place progress is tracked.
@@ -58,30 +58,31 @@ Use `requirements.md` to look up the requirement IDs for a card. The board is th
 8. Import by URL (§4.12) and catalog curation (§4.11)
 9. Cooking mode (§4.13)
 
-## Branches
+## Working on `main`
 
-- `main` is always deployable. Vercel deploys it automatically.
-- Do the work on a short-lived branch off `main`:
-  - `feat/<short-name>`: new feature (`feat/save-a-copy`)
-  - `fix/<short-name>`: bug fix (`fix/search-pagination`)
-  - `docs/<short-name>`: documentation only
-- Merge within a few days, so branches don't drift far from `main`.
+We push straight to `main`; there are no feature branches or pull requests. `main` must stay deployable, because Vercel deploys every push to the live site.
+
+Before every push:
+
+1. `npm test` passes (it runs the test files one at a time; don't use plain `npx jest` for the whole suite).
+2. `npm run lint` has no errors.
+3. `npm run build` succeeds. Vercel builds from GitHub, so a file deleted or renamed only on your computer still breaks the deploy. Use `git add -A` so deletions and renames are committed too.
+4. If the change touches `db/schema.sql`, run it on the Neon **test** branch first, run the tests, then run it on **main** before pushing the code that needs it.
+
+After pushing, check the deployment shows **Ready** on Vercel and try the change on the live site.
 
 ## Commits
 
 - Write short messages in the present tense: `Add servings control to recipe page`
 - Mention requirement IDs when they apply: `Block Save a Copy at 100 recipes (REQ-2.7)`
-- Commit small and often. Never commit `.env.local` or any secret.
+- Put `Closes #<issue>` in the commit that finishes an issue.
+- Commit small and often. Never commit `.env.local`, `.env.test.local`, or any secret.
 
-## Pull requests and review
+## Checking each change
 
-1. Open a PR into `main` when the branch is ready.
-2. In the description, list the requirement IDs it covers and how to test it.
-3. **The other person reviews** before merging. For a small or urgent fix, merge first and review afterward, but say so in the PR.
-4. CI (`ci.yml`) must pass: lint and Jest tests.
-5. Squash and merge, then delete the branch.
+There's no pull request to review, so check each change yourself before pushing, and tell the other person on Discord what went in so they can look it over afterwards. CI (`ci.yml`) runs lint and the Jest tests on every push; fix a red build straight away.
 
-Review checks:
+Checks:
 
 - Does it do what the requirement says, including the alternative flows in the use case?
 - Are there tests for the new logic?
@@ -92,7 +93,7 @@ Review checks:
 
 A requirement is done when:
 
-- The code is merged into `main` and works on the deployed site
+- The code is pushed to `main` and works on the deployed site
 - There's a Jest test for it, or a note on the card saying how it was checked by hand
 - Its card is in **Done** on the project board
 - The docs are updated, if the work changed setup, environment variables, or a decision

@@ -178,6 +178,7 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
   - One request to the database per search: the results page (with the total), the cuisine list, and the 40 most used tags.
 - **Why:** meets NFR-1 and NFR-7 with room to spare. On a local test with 20,000 generated recipes, every search took 100 ms or less in the database.
 - **Trade-offs:** a lower similarity threshold also lets in some weaker title matches, but they rank below the closer ones.
+- **Still to do:** NFR-7 (search with 20,000 recipes) has only been measured on a local PostgreSQL copy, not on Neon. Measuring it on Neon is left for later.
 
 ---
 
@@ -212,6 +213,22 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 - **Drafts in the browser** (NFR-9): while typing, the form keeps unsaved changes in this browser's local storage, one draft per recipe being edited and one for a new recipe, per user. When the form is opened again, it offers "Restore my changes" or "Discard them". The draft is removed when the recipe is saved or the changes are discarded. Trade-off: on a shared computer, an unsaved draft stays in that browser until it's saved or discarded. Leaving with unsaved changes asks first (NFR-10, REQ-3.5).
 - **Delete** (REQ-5.1–5.5): from a recipe's Delete link (one recipe) or the Library's checkboxes (several, REQ-5.4). Both go to a confirmation page, `/library/delete`, that lists the titles (REQ-5.2). Only then is anything deleted, permanently, with its ingredients, steps, and tags. Only the user's own recipes can be listed or deleted; other ids are ignored. Catalog recipes are never touched (REQ-5.3). Deleting stored photos comes with the photos issue in M3.
 - **Why a confirmation page instead of a pop-up:** it works without JavaScript and with a keyboard or screen reader, and shows exactly what will be deleted.
+
+---
+
+## 26. 2026-12-03: Servings scaling and unit conversion
+
+- **Choice:**
+  - All the rules are pure functions in `src/lib/units.ts`, used both by the recipe page in the browser and by the server when a scaled version is kept. `tests/units.test.ts` checks a table of 54 amount conversions and 6 temperatures against standard values, each within 1% before rounding (NFR-31), plus the rounding and display rules.
+  - **Servings** (REQ-1.11): a number box with − and + buttons, whole numbers from 1 to 1000. A recipe with no servings scales by batches instead (½, 1, 1½, 2, 3, or 4 × the recipe). The "Servings" fact in the page header was removed, since the control shows it.
+  - **Units** (REQ-1.15, REQ-7.8): three choices, "As written", "US", and "Metric". The page starts from the user's profile preference (saved on `/profile`), or "As written" when logged out. Only units of the other system are converted; "US" leaves a US recipe alone.
+  - **Which unit a converted amount uses:** metric uses mL or g below 1000, otherwise L or kg. US uses tsp below 1 tbsp, tbsp below ¼ cup, cups below 4 cups, then quarts, then gallons; weight uses oz below 1 lb, then lb. A range uses one unit for both ends.
+  - **Rounding** (REQ-1.12, REQ-1.13): US amounts round to the nearest ⅛, ¼, ⅓, ½, ⅔, or ¾; metric to whole mL or g (one decimal below 10), and L or kg to two decimals. A real amount never rounds to 0. Lines with no unit, and cloves, cans, packages, slices, bunches, and sprigs, are counted: when the stored amount is a whole number, the scaled amount rounds to a whole number (at least 1) with "(rounded from 2 1/2)". A counted line stored as a fraction ("½ onion") keeps kitchen fractions. Pinch, dash, and stick scale but never convert.
+  - **Metric amounts are shown as decimals** everywhere ("2.5 g", not "2 1/2 g"): `formatAmount()` in `ingredients.ts` (and the same in `seed-validate.mjs`). The seed has no metric units, so no catalog line or stored hash changes.
+  - **Temperatures** (REQ-1.16): a number followed by °F or °C in a step is converted; oven temperatures round to the nearest 5 °C or 25 °F, lower ones (meat, sugar) to the degree. When a step already gives both ("350°F (175°C)"), only the one in the chosen system is shown.
+  - **Keeping a scaled version** (REQ-1.14) appears once the servings are changed. On a catalog recipe, "Save as a new copy" saves the amounts, servings, units, and steps as shown, as a new copy that counts toward the limit and is marked "Modified" from the start. On the user's own recipe, "Update my recipe to these amounts" asks to confirm first. Only the servings choice and unit system are sent; the server works out the amounts again from the stored recipe.
+- **Why:** one set of rules in one place keeps the page, the saved version, and later Cooking Mode (REQ-13.6) the same. Scaling in the browser is instant and doesn't touch the database.
+- **Trade-offs:** without JavaScript the page shows the recipe as stored, with no servings control. Changing only the unit system doesn't offer "keep", because REQ-1.14 is about scaled versions; a kept version does use the units shown. Volume-to-weight conversion stays a future feature (Appendix E).
 
 ---
 

@@ -3,7 +3,7 @@
 // No database here, so it can be tested on its own. The same rules will serve
 // "New private recipe" and the OCR review screen (REQ-4.8).
 
-import { formatQuantity, parseQuantity } from '@/lib/recipes/ingredients'
+import { formatAmount, parseQuantity } from '@/lib/recipes/ingredients'
 import type { RecipeView } from '@/lib/recipes/view'
 
 export const LIMITS = {
@@ -93,14 +93,39 @@ export function draftFromRecipe(r: RecipeView): RecipeDraft {
     ingredients: r.ingredients.map((i) =>
       i.name?.trim()
         ? {
-            quantity: formatQuantity(i.quantity),
-            quantityMax: formatQuantity(i.quantityMax),
+            quantity: formatAmount(i.quantity, i.unit),
+            quantityMax: formatAmount(i.quantityMax, i.unit),
             unit: i.unit ?? '',
             name: i.name,
             note: i.note ?? '',
           }
         : // A line that was never split (REQ-4.13): put the whole text in the name.
           { quantity: '', quantityMax: '', unit: '', name: i.rawText, note: '' },
+    ),
+    steps: [...r.steps],
+  }
+}
+
+/**
+ * A stored recipe as a checked RecipeInput, the way the form would send it back
+ * unchanged. Used to save a scaled version of the user's own recipe (REQ-1.14).
+ */
+export function inputFromRecipe(r: RecipeView): RecipeInput {
+  const amount = (v: string | null) => (v === null || v === '' ? null : Number(v))
+  return {
+    title: r.title,
+    description: r.description,
+    cuisine: r.cuisine,
+    servings: r.servings,
+    prepMinutes: r.prepMinutes,
+    cookMinutes: r.cookMinutes,
+    notes: r.notes,
+    tags: r.tags,
+    ingredients: r.ingredients.map((i) =>
+      i.name?.trim()
+        ? { quantity: amount(i.quantity), quantityMax: amount(i.quantityMax), unit: i.unit, name: i.name, note: i.note }
+        : // A line that was never split (REQ-4.13): the whole text becomes the name, as in draftFromRecipe.
+          { quantity: null, quantityMax: null, unit: null, name: i.rawText, note: null },
     ),
     steps: [...r.steps],
   }

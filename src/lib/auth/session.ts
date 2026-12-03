@@ -8,6 +8,7 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { appDb } from '@/lib/db'
 import { generateToken, hashToken } from '@/lib/auth/tokens'
+import { isUnitSystem, type UnitSystem } from '@/lib/units'
 
 export const IDLE_MINUTES = 30 // NFR-15
 const MAX_HOURS = 12
@@ -18,6 +19,7 @@ export type CurrentUser = {
   username: string
   email: string
   role: 'home_cook' | 'admin'
+  unitPreference: UnitSystem // REQ-7.8: where the recipe page's unit toggle starts
 }
 
 /** Call only from a server action or route handler (those can set cookies). */
@@ -54,11 +56,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
         and expires_at > now()
       returning user_id
     )
-    select u.user_id, u.username, u.email, u.role
+    select u.user_id, u.username, u.email, u.role, u.unit_preference
     from s join app.users u using (user_id)
     where not u.is_disabled`
 
-  return row ? { userId: row.user_id, username: row.username, email: row.email, role: row.role } : null
+  if (!row) return null
+  return {
+    userId: row.user_id,
+    username: row.username,
+    email: row.email,
+    role: row.role,
+    unitPreference: isUnitSystem(row.unit_preference) ? row.unit_preference : 'original',
+  }
 })
 
 /** Log out (REQ-9.3). Call only from a server action or route handler. */

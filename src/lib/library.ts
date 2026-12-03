@@ -124,13 +124,19 @@ export function libraryFullMessage(cap: number): string {
  * Save a copy of a catalog recipe into the user's Library (REQ-2.1). The catalog
  * recipe is only read; forkful_app can't change the catalog at all (BR-1).
  * The catalog's tags become the user's own tags on the copy.
+ *
+ * `version` is what to store: the original itself (Save a Copy), or a scaled
+ * version of it (REQ-1.14; see scaledVersion() in units.ts). The copy remembers the
+ * original's hash, so a scaled copy shows "Modified" from the start (REQ-2.3).
+ *
  * Returns the new recipe's id. Throws the FKCAP error when the Library is full
  * (check with isLibraryFull()).
  */
-export async function saveCopy(userId: string, original: RecipeView): Promise<string> {
+export async function saveCopy(userId: string, original: RecipeView, version: RecipeView = original): Promise<string> {
   if (original.kind !== 'catalog' || !original.source) throw new Error('saveCopy: only catalog recipes can be copied')
   const recipeId = randomUUID() // made here, so every query below can use it (see asUser())
-  const hash = recipeContentHash(toRecipeContent(original)) // the copy starts identical: not "Modified"
+  const sourceHash = recipeContentHash(toRecipeContent(original))
+  const hash = version === original ? sourceHash : recipeContentHash(toRecipeContent(version)) // same: not "Modified"
 
   await asUser(userId, (sql) => [
     sql`
@@ -138,11 +144,11 @@ export async function saveCopy(userId: string, original: RecipeView): Promise<st
                               source_hash, content_hash, title, description, cuisine,
                               servings, prep_minutes, cook_minutes)
       values (${recipeId}, ${userId}, 'saved_copy', ${original.id}, ${original.source!.site}, ${original.source!.url},
-              ${hash}, ${hash}, ${original.title}, ${original.description}, ${original.cuisine},
-              ${original.servings}, ${original.prepMinutes}, ${original.cookMinutes})`,
-    insertIngredients(sql, userId, recipeId, original.ingredients),
-    insertSteps(sql, userId, recipeId, original.steps),
-    ...setTags(sql, userId, recipeId, original.tags),
+              ${sourceHash}, ${hash}, ${version.title}, ${version.description}, ${version.cuisine},
+              ${version.servings}, ${version.prepMinutes}, ${version.cookMinutes})`,
+    insertIngredients(sql, userId, recipeId, version.ingredients),
+    insertSteps(sql, userId, recipeId, version.steps),
+    ...setTags(sql, userId, recipeId, version.tags),
   ])
   return recipeId
 }

@@ -30,10 +30,19 @@ export function formatQuantity(q) {
   return String(Number(q.toFixed(2)))
 }
 
+// Metric amounts are shown as decimals, never kitchen fractions (REQ-1.12).
+const METRIC_UNITS = new Set(['ml', 'l', 'g', 'kg'])
+
+export function formatAmount(q, unit) {
+  if (q === null || q === undefined) return ''
+  if (unit && METRIC_UNITS.has(unit.trim().toLowerCase())) return String(Number(q.toFixed(2)))
+  return formatQuantity(q)
+}
+
 export function buildRawText(ing) {
   const parts = []
-  let amount = formatQuantity(ing.quantity)
-  if (amount && ing.quantity_max != null) amount += `-${formatQuantity(ing.quantity_max)}`
+  let amount = formatAmount(ing.quantity, ing.unit)
+  if (amount && ing.quantity_max != null) amount += `-${formatAmount(ing.quantity_max, ing.unit)}`
   if (amount) parts.push(amount)
   if (ing.unit) parts.push(ing.unit)
   parts.push(ing.name)

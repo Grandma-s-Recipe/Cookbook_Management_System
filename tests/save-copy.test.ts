@@ -9,9 +9,10 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { appDb, isLibraryFull } from '../src/lib/db'
 import { getOwnRecipe, getSaveCopyStatus, saveCopy, updateOwnRecipe } from '../src/lib/library'
-import type { RecipeInput } from '../src/lib/recipes/form'
+import { inputFromRecipe, type RecipeInput } from '../src/lib/recipes/form'
 import { originalStatus } from '../src/lib/recipes/hash'
 import { toRecipeContent, type RecipeView } from '../src/lib/recipes/view'
+import { scaledVersion } from '../src/lib/units'
 
 const TEST_URL = process.env.DATABASE_URL_TEST
 if (TEST_URL) {
@@ -117,6 +118,24 @@ function asInput(r: RecipeView): RecipeInput {
     })
     expect(copy!.ingredients.map((i) => i.rawText)).toEqual(original.ingredients.map((i) => i.rawText))
     expect(original).toEqual(before) // the catalog side is only read
+  })
+
+  test('a scaled version is saved as a new copy that shows Modified (REQ-1.14)', async () => {
+    const original = catalogRecipe()
+    const id = await saveCopy(cook, original, scaledVersion(original, { factor: 2, servings: 8 }, 'original'))
+    const copy = await getOwnRecipe(cook, id)
+    expect(copy).toMatchObject({ servings: 8, modified: true, copyOf: { catalogId: original.id } })
+    expect(copy!.ingredients.map((i) => i.rawText)).toEqual(['4 tbsp olive oil', '3-4 lb tomatoes, chopped', 'Fresh basil, to serve'])
+  })
+
+  test('the user can update their own recipe to its scaled amounts (REQ-1.14)', async () => {
+    const id = await saveCopy(cook, catalogRecipe())
+    const copy = (await getOwnRecipe(cook, id))!
+    const saved = await updateOwnRecipe(cook, id, inputFromRecipe(scaledVersion(copy, { factor: 0.5, servings: 2 }, 'metric')))
+    expect(saved).toBe(true)
+    const after = (await getOwnRecipe(cook, id))!
+    expect(after.servings).toBe(2)
+    expect(after.ingredients.map((i) => i.rawText)).toEqual(['15 ml olive oil', '340-454 g tomatoes, chopped', 'Fresh basil, to serve'])
   })
 
   test('the site role cannot change the catalog at all (BR-1)', async () => {

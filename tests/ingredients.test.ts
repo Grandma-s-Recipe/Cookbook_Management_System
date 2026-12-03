@@ -1,6 +1,6 @@
 /** @jest-environment node */
 // Ingredient amounts and lines (REQ-3.9, REQ-4.13).
-import { buildRawText, formatQuantity, ingredientText, parseQuantity, UNITS } from '../src/lib/recipes/ingredients'
+import { buildRawText, formatAmount, formatQuantity, ingredientText, parseQuantity, UNITS } from '../src/lib/recipes/ingredients'
 
 test('amounts are shown as kitchen fractions where they fit', () => {
   expect(formatQuantity(2)).toBe('2')
@@ -53,4 +53,12 @@ test('a line that was never split keeps its original text', () => {
 test('the unit list has no repeats and includes the common ones (REQ-3.9)', () => {
   expect(new Set(UNITS).size).toBe(UNITS.length)
   expect(UNITS).toEqual(expect.arrayContaining(['tsp', 'tbsp', 'cup', 'oz', 'lb', 'g', 'kg', 'ml', 'l']))
+})
+
+test('metric amounts are shown as decimals, not kitchen fractions (REQ-1.12)', () => {
+  expect(formatAmount(2.5, 'g')).toBe('2.5')
+  expect(formatAmount('1.25', 'l')).toBe('1.25')
+  expect(formatAmount(2.5, 'cup')).toBe('2 1/2')
+  expect(formatAmount(null, 'g')).toBe('')
+  expect(buildRawText({ quantity: 1.5, quantityMax: 2.5, unit: 'kg', name: 'potatoes' })).toBe('1.5-2.5 kg potatoes')
 })

@@ -1,4 +1,4 @@
-// Recipe page: /recipe/<id> (REQ-1.5 · NFR-11 · BR-8; decision 23).
+// Recipe page: /recipe/<id> (REQ-1.5 · REQ-1.11–1.15 · NFR-11 · BR-8; decisions 23, 26).
 //
 // The id is either a catalog recipe (anyone can see it) or one of the logged-in
 // user's own recipes (only they can see it; REQ-3.2, NFR-17). Anything else,
@@ -9,11 +9,13 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { RecipeDetail, type OriginalStatus } from '@/components/RecipeDetail'
+import type { KeepOption } from '@/components/ScaledRecipe'
 import { getCurrentUser } from '@/lib/auth/session'
 import { getCatalogRecipe } from '@/lib/catalog'
-import { getOwnRecipe, getSaveCopyStatus, type SaveCopyStatus } from '@/lib/library'
+import { getOwnRecipe, getSaveCopyStatus, libraryFullMessage, type SaveCopyStatus } from '@/lib/library'
 import { originalStatus } from '@/lib/recipes/hash'
 import { toRecipeContent, type RecipeView } from '@/lib/recipes/view'
+import type { UnitSystem } from '@/lib/units'
 import { SaveCopy } from './SaveCopy'
 
 export const metadata: Metadata = { title: 'Recipe' }
@@ -34,9 +36,11 @@ async function RecipeContent({ params, searchParams }: { params: Params; searchP
 
   let recipe: RecipeView | null
   let userId: string | null
+  let unitSystem: UnitSystem = 'original' // REQ-1.15: logged-in users start from their preference (REQ-7.8)
   try {
     const [fromCatalog, user] = await Promise.all([getCatalogRecipe(id), getCurrentUser()])
     userId = user?.userId ?? null
+    if (user) unitSystem = user.unitPreference
     recipe = fromCatalog ?? (userId ? await getOwnRecipe(userId, id) : null)
   } catch (err) {
     console.error('Recipe page failed:', err)
@@ -57,7 +61,21 @@ async function RecipeContent({ params, searchParams }: { params: Params; searchP
   if (recipe.kind === 'catalog') {
     let status: SaveCopyStatus | null | 'logged-out' = 'logged-out'
     if (userId) status = await getSaveCopyStatus(userId, recipe.id).catch(() => null)
-    return <RecipeDetail recipe={recipe} actions={<SaveCopy catalogId={recipe.id} status={status} />} />
+    // REQ-1.14: a scaled version of a catalog recipe is kept as a new copy.
+    const keep: KeepOption =
+      status === 'logged-out'
+        ? { kind: 'log-in', loginHref: `/login?next=${encodeURIComponent(`/recipe/${recipe.id}`)}` }
+        : status?.full
+          ? { kind: 'library-full', message: libraryFullMessage(status.cap) }
+          : { kind: 'new-copy' }
+    return (
+      <RecipeDetail
+        recipe={recipe}
+        unitSystem={unitSystem}
+        keep={keep}
+        actions={<SaveCopy catalogId={recipe.id} status={status} />}
+      />
+    )
   }
 
   // The user's own recipe: saved copy or private.
@@ -75,9 +93,14 @@ async function RecipeContent({ params, searchParams }: { params: Params; searchP
       {query.updated === '1' && (
         <p className="notice notice-ok" role="status">Your changes were saved.</p>
       )}
+      {query.scaled === '1' && (
+        <p className="notice notice-ok" role="status">Your recipe now uses the scaled amounts.</p>
+      )}
       <RecipeDetail
         recipe={recipe}
         original={original}
+        unitSystem={unitSystem}
+        keep={{ kind: 'update-own' }}
         actions={
           <>
             <Link href={`/recipe/${recipe.id}/edit`} className="button-link">Edit recipe</Link>
