@@ -248,6 +248,24 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 28. 2026-12-05: Recipe photos
+
+- **Choice:**
+  - **Where:** a public Vercel Blob store, connected to the project (`BLOB_READ_WRITE_TOKEN`). Each photo is two files: a display version (at most 1,200 px on its longest side and 100 KB) and a thumbnail (at most 400 px and 20 KB), both WebP (REQ-3.7). Users' files are named `recipes/<user id>/<random UUID>.webp` and `…-thumb.webp`; the URLs go in `photo_path` and `thumb_path`, which already existed on both `app.recipe` and `catalog.recipe`. Files never change (a new photo gets a new name), so they're cached for a year.
+  - **Two steps of compression:** the browser checks the chosen file by its content (JPG or PNG, at most 10 MB; NFR-16) and shrinks it to at most 1,200 px, as WebP, or as JPEG in browsers that can't write WebP (Safari, including on iPhone). The server then makes the final WebP files with `sharp` (already installed with Next.js; now a direct dependency), trying lower quality and then smaller sizes until each fits its limit. Decoding it on the server also proves the upload really is an image, and the camera's orientation is applied and its metadata (including location) dropped. The SRS says the browser compresses; it still does most of it, but only the server can guarantee WebP for every browser, which NFR-16 requires.
+  - **In the form:** `PhotoField` inside `RecipeForm` (new, edit, and scanned recipes; REQ-3.7, REQ-4.12). The shrunk photo goes with the form in a hidden file field; `photoAction` says keep, replace, or remove. The photo is stored before the recipe is saved, and deleted again if the save fails. It isn't kept with the browser draft (NFR-9), since files can't be.
+  - **Saved copies** (REQ-2.8): the copy points at the catalog photo's files instead of copying them, so 100 copies cost no extra storage. Only files under the user's own folder are ever deleted (`isOwnPhotoUrl`), so deleting or re-photographing a copy never touches the catalog's file. A new photo alone doesn't make a copy "Modified" (photos aren't in the content hash).
+  - **Deleting** (REQ-3.8, REQ-5.5): the database change happens first and lists the user's own files that are no longer used; then they're deleted from Blob. A failed Blob delete is only logged (the file is left over).
+  - **Showing:** the recipe page shows the display version; the catalog results and the Library show only thumbnails, lazily loaded, with `/recipe-placeholder.svg` when there's no photo (REQ-1.9, REQ-10.7, NFR-3). Plain `<img>`: the files are already small WebP, and Next.js image optimization would use up the Hobby plan's image quota.
+  - **Catalog photos:** the catalog has the columns and shows photos, but no photos yet. They're added by the System Admin with the Curation issue, which records each photo's owner or license (BR-12), in `catalog.recipe.extra` unless a column is added then.
+- **Why:** Vercel Blob is in the same free Hobby plan as the site (1 GB storage). Server-side WebP makes the "only WebP is stored" rule true in every browser.
+- **Trade-offs:**
+  - Public Blob URLs: anyone with a photo's URL can see that photo, but the URL can't be guessed and is only shown to the recipe's owner, and no recipe text is exposed. Private Blob would need every image to go through our functions.
+  - Hobby Blob limits: 1 GB storage, 2,000 advanced operations (uploads, lists) and 10,000 simple operations (uncached reads) a month, and 10 GB transfer; going over blocks Blob for up to 30 days. Each photo upload is 2 advanced operations, so about 1,000 photo saves a month. Deletes are free. The storage check for the admin console (REQ-6.4) should list blobs rarely.
+  - A Blob or sharp failure means the recipe isn't saved; the message suggests saving without the photo.
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:

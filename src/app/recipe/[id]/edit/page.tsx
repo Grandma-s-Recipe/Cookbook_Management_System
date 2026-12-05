@@ -9,6 +9,7 @@ import { Suspense } from 'react'
 import { RecipeForm } from '@/components/RecipeForm'
 import { getCurrentUser } from '@/lib/auth/session'
 import { getOwnRecipe } from '@/lib/library'
+import { isOwnPhotoUrl } from '@/lib/photos/rules'
 import { draftFromRecipe } from '@/lib/recipes/form'
 import type { RecipeView } from '@/lib/recipes/view'
 import { updateRecipeAction } from '../actions'
@@ -65,6 +66,12 @@ async function EditContent({ params }: { params: Params }) {
         draftKey={`forkful:draft:edit:${recipe.id}`}
         cancelHref={`/recipe/${recipe.id}`}
         submitLabel="Save changes"
+        photo={recipe.photo}
+        photoNote={
+          recipe.photo && !isOwnPhotoUrl(recipe.photo.url, user.userId)
+            ? 'This is the catalog recipe’s photo. Choose your own to replace it on your copy.'
+            : undefined
+        }
       />
     </>
   )

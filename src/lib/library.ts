@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto'
 import { asUser, isUuid } from '@/lib/db'
 import { toIngredientLine } from '@/lib/catalog'
+import { ownPhotoUrls, photoFromColumns, type RecipePhoto } from '@/lib/photos/rules'
 import type { RecipeInput } from '@/lib/recipes/form'
 import { recipeContentHash } from '@/lib/recipes/hash'
 import { buildRawText } from '@/lib/recipes/ingredients'
@@ -24,7 +25,7 @@ export async function getOwnRecipe(userId: string, recipeId: string): Promise<Re
   const [rows, ingredients, steps, tags] = await asUser(userId, (sql) => [
     sql`
       select recipe_id, kind, title, description, cuisine, servings, prep_minutes, cook_minutes, notes,
-             source_catalog_id, source_site, source_url, source_hash, content_hash
+             source_catalog_id, source_site, source_url, source_hash, content_hash, photo_path, thumb_path
       from app.recipe
       where recipe_id = ${recipeId} and owner_id = ${userId}`,
     sql`
@@ -61,6 +62,7 @@ export async function getOwnRecipe(userId: string, recipeId: string): Promise<Re
     steps: steps.map((s) => s.text),
     modified: isCopy && r.content_hash !== r.source_hash, // REQ-2.3
     copyOf: isCopy ? { catalogId: r.source_catalog_id, sourceHash: r.source_hash } : null,
+    photo: photoFromColumns(r.photo_path, r.thumb_path),
   }
 }
 
@@ -125,6 +127,9 @@ export function libraryFullMessage(cap: number): string {
  * recipe is only read; forkful_app can't change the catalog at all (BR-1).
  * The catalog's tags become the user's own tags on the copy.
  *
+ * The copy shows the catalog recipe's photo (REQ-2.8): it points at the same
+ * stored files, which are never deleted with the copy (see ownPhotoUrls()).
+ *
  * `version` is what to store: the original itself (Save a Copy), or a scaled
  * version of it (REQ-1.14; see scaledVersion() in units.ts). The copy remembers the
  * original's hash, so a scaled copy shows "Modified" from the start (REQ-2.3).
@@ -142,10 +147,11 @@ export async function saveCopy(userId: string, original: RecipeView, version: Re
     sql`
       insert into app.recipe (recipe_id, owner_id, kind, source_catalog_id, source_site, source_url,
                               source_hash, content_hash, title, description, cuisine,
-                              servings, prep_minutes, cook_minutes)
+                              servings, prep_minutes, cook_minutes, photo_path, thumb_path)
       values (${recipeId}, ${userId}, 'saved_copy', ${original.id}, ${original.source!.site}, ${original.source!.url},
               ${sourceHash}, ${hash}, ${version.title}, ${version.description}, ${version.cuisine},
-              ${version.servings}, ${version.prepMinutes}, ${version.cookMinutes})`,
+              ${version.servings}, ${version.prepMinutes}, ${version.cookMinutes},
+              ${original.photo?.url ?? null}, ${original.photo?.thumbUrl ?? null})`,
     insertIngredients(sql, userId, recipeId, version.ingredients),
     insertSteps(sql, userId, recipeId, version.steps),
     ...setTags(sql, userId, recipeId, version.tags),
@@ -161,7 +167,24 @@ export async function saveCopy(userId: string, original: RecipeView, version: Re
  * Two requests: the ownership check, then the save in one transaction.
  */
 export async function updateOwnRecipe(userId: string, recipeId: string, input: RecipeInput): Promise<boolean> {
-  if (!isUuid(recipeId)) return false
+  return (await updateOwnRecipeAndPhoto(userId, recipeId, input, { action: 'keep' })).saved
+}
+
+/** What to do with a recipe's photo when its form is saved (REQ-3.7, REQ-3.8). */
+export type PhotoChange = { action: 'keep' } | { action: 'remove' } | { action: 'replace'; photo: RecipePhoto }
+
+/**
+ * updateOwnRecipe(), also keeping, removing, or replacing the photo. Returns the
+ * stored photo files that are no longer used and are the user's own, for the
+ * caller to delete from storage (REQ-3.8); a catalog photo on a copy is never listed.
+ */
+export async function updateOwnRecipeAndPhoto(
+  userId: string,
+  recipeId: string,
+  input: RecipeInput,
+  photo: PhotoChange,
+): Promise<{ saved: boolean; unusedPhotoUrls: string[] }> {
+  if (!isUuid(recipeId)) return { saved: false, unusedPhotoUrls: [] }
   const ingredients = input.ingredients.map((i, n) => ({ ...i, position: n + 1, rawText: buildRawText(i) }))
   const hash = recipeContentHash({ ...input, ingredients })
 
@@ -169,9 +192,12 @@ export async function updateOwnRecipe(userId: string, recipeId: string, input: R
   // with a confusing error for someone else's recipe; row-level security would
   // still stop any change.)
   const [own] = await asUser(userId, (sql) => [
-    sql`select 1 from app.recipe where recipe_id = ${recipeId} and owner_id = ${userId}`,
+    sql`select photo_path, thumb_path from app.recipe where recipe_id = ${recipeId} and owner_id = ${userId}`,
   ])
-  if (!own.length) return false
+  if (!own.length) return { saved: false, unusedPhotoUrls: [] }
+  const before = photoFromColumns(own[0].photo_path, own[0].thumb_path)
+  const keep = photo.action === 'keep'
+  const next = photo.action === 'replace' ? photo.photo : null
 
   await asUser(userId, (sql) => [
     sql`
@@ -180,6 +206,8 @@ export async function updateOwnRecipe(userId: string, recipeId: string, input: R
         servings = ${input.servings}, prep_minutes = ${input.prepMinutes}, cook_minutes = ${input.cookMinutes},
         notes = ${input.notes},
         content_hash = case when kind = 'saved_copy' then ${hash}::text end,
+        photo_path = case when ${keep}::boolean then photo_path else ${next?.url ?? null}::text end,
+        thumb_path = case when ${keep}::boolean then thumb_path else ${next?.thumbUrl ?? null}::text end,
         updated_at = now()
       where recipe_id = ${recipeId} and owner_id = ${userId}`,
     sql`delete from app.recipe_ingredient where recipe_id = ${recipeId} and owner_id = ${userId}`,
@@ -189,7 +217,7 @@ export async function updateOwnRecipe(userId: string, recipeId: string, input: R
     sql`delete from app.recipe_tag where recipe_id = ${recipeId} and owner_id = ${userId}`,
     ...setTags(sql, userId, recipeId, input.tags),
   ])
-  return true
+  return { saved: true, unusedPhotoUrls: keep ? [] : ownPhotoUrls(before, userId) }
 }
 
 // --- New private recipe (REQ-3.1) ------------------------------------------
@@ -199,15 +227,16 @@ export async function updateOwnRecipe(userId: string, recipeId: string, input: R
  * ever see it. Returns the new id. Throws the FKCAP error when the Library is full
  * (REQ-3.6; check with isLibraryFull()).
  */
-export async function createPrivateRecipe(userId: string, input: RecipeInput): Promise<string> {
+export async function createPrivateRecipe(userId: string, input: RecipeInput, photo: RecipePhoto | null = null): Promise<string> {
   const recipeId = randomUUID()
   const ingredients = input.ingredients.map((i) => ({ ...i, rawText: buildRawText(i) }))
   await asUser(userId, (sql) => [
     sql`
       insert into app.recipe (recipe_id, owner_id, kind, title, description, cuisine,
-                              servings, prep_minutes, cook_minutes, notes)
+                              servings, prep_minutes, cook_minutes, notes, photo_path, thumb_path)
       values (${recipeId}, ${userId}, 'private', ${input.title}, ${input.description}, ${input.cuisine},
-              ${input.servings}, ${input.prepMinutes}, ${input.cookMinutes}, ${input.notes})`,
+              ${input.servings}, ${input.prepMinutes}, ${input.cookMinutes}, ${input.notes},
+              ${photo?.url ?? null}, ${photo?.thumbUrl ?? null})`,
     insertIngredients(sql, userId, recipeId, ingredients),
     insertSteps(sql, userId, recipeId, input.steps),
     ...setTags(sql, userId, recipeId, input.tags),
@@ -264,6 +293,7 @@ export type LibraryItem = {
   modified: boolean
   createdAt: string
   updatedAt: string
+  thumbUrl: string | null // REQ-10.7: null shows a placeholder
 }
 
 export type Library = LibraryUsage & {
@@ -283,7 +313,7 @@ export async function getLibrary(userId: string, query: LibraryQuery): Promise<L
   const [usage, items, tags] = await asUser(userId, (sql) => [
     usageQuery(sql, userId),
     sql`
-      select r.recipe_id, r.kind, r.title, r.cuisine, r.created_at, r.updated_at,
+      select r.recipe_id, r.kind, r.title, r.cuisine, r.created_at, r.updated_at, r.thumb_path,
              (r.kind = 'saved_copy' and r.content_hash is distinct from r.source_hash) as modified,
              coalesce((select array_agg(t.name order by lower(t.name))
                        from app.recipe_tag rt join app.tag t using (tag_id, owner_id)
@@ -325,6 +355,7 @@ export async function getLibrary(userId: string, query: LibraryQuery): Promise<L
       modified: r.modified,
       createdAt: new Date(r.created_at).toISOString(),
       updatedAt: new Date(r.updated_at).toISOString(),
+      thumbUrl: r.thumb_path ?? null,
     })),
     tags: tags.map((t) => ({ name: t.name, count: t.count })),
   }
@@ -358,18 +389,30 @@ export async function getRecipesByIds(
  * Permanently delete the given recipes, with their ingredients, steps, and tags
  * (REQ-5.1, 5.4, 5.5). Only the user's own are touched; other ids are ignored.
  * Catalog recipes are never affected (REQ-5.3). Returns how many were deleted.
- * (Deleting stored photos comes with the photos issue in M3.)
+ * The stored photos are deleted by the caller: see deleteRecipesAndListPhotos().
  */
 export async function deleteRecipes(userId: string, ids: string[]): Promise<number> {
+  return (await deleteRecipesAndListPhotos(userId, ids)).count
+}
+
+/**
+ * deleteRecipes(), also returning the deleted recipes' photo files that are the
+ * user's own, for the caller to delete from storage (REQ-5.5). Catalog photos
+ * shown on saved copies are left alone (REQ-2.8).
+ */
+export async function deleteRecipesAndListPhotos(userId: string, ids: string[]): Promise<{ count: number; photoUrls: string[] }> {
   const wanted = cleanIds(ids)
-  if (!wanted.length) return 0
+  if (!wanted.length) return { count: 0, photoUrls: [] }
   const [deleted] = await asUser(userId, (sql) => [
     sql`
       delete from app.recipe
       where owner_id = ${userId} and recipe_id = any(${wanted}::uuid[])
-      returning recipe_id`,
+      returning recipe_id, photo_path, thumb_path`,
   ])
-  return deleted.length
+  return {
+    count: deleted.length,
+    photoUrls: deleted.flatMap((r) => ownPhotoUrls(photoFromColumns(r.photo_path, r.thumb_path), userId)),
+  }
 }
 
 // --- shared pieces -----------------------------------------------------------

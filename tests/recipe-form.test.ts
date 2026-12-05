@@ -124,6 +124,7 @@ test('a recipe fills the form, and saving it unchanged gives the same recipe bac
     steps: ['Boil.', 'Toss.'],
     modified: false,
     copyOf: null,
+    photo: null,
   }
   const draft = draftFromRecipe(recipe)
   expect(draft.ingredients[0]).toEqual({ quantity: '1/2', quantityMax: '', unit: 'cup', name: 'parmesan', note: 'grated' })

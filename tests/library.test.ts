@@ -79,6 +79,7 @@ function catalogRecipe(title: string): RecipeView {
     steps: ['Boil.'],
     modified: false,
     copyOf: null,
+    photo: null,
   }
 }
 

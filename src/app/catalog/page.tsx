@@ -1,12 +1,13 @@
 // Catalog search (SRS §4.1 · REQ-1.1–1.4, 1.6, 1.7). Works without an account.
 // The search lives in the address (?q=…&cuisine=…&tag=…&sort=…&page=…), so the
 // form is a plain GET form that works without JavaScript, and Back/Forward work.
-// Thumbnails (REQ-1.9) come with the Recipe photos issue in M3.
+// Each result shows its thumbnail, or a placeholder (REQ-1.9).
 
 import type { Metadata } from 'next'
 import Form from 'next/form'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { RecipeThumb } from '@/components/RecipeThumb'
 import {
   catalogHref,
   hasFilters,
@@ -246,30 +247,33 @@ function NoResults({ query }: { query: CatalogQuery }) {
 
 function ResultCard({ recipe: r }: { recipe: CatalogResult }) {
   return (
-    <li className="recipe-card">
-      <h2>
-        <Link href={`/recipe/${r.catalogId}`}>{r.title}</Link>
-      </h2>
-      <p className="meta">
-        {r.cuisine && <span>{r.cuisine} · </span>}
-        {/* REQ-1.4, BR-8: always show the source; link it when it's a real web page. */}
-        Source:{' '}
-        {isWebLink(r.sourceUrl) ? (
-          <a href={r.sourceUrl} rel="noopener noreferrer" target="_blank">
-            {r.sourceSite}
-            <span className="visually-hidden"> (opens in a new tab)</span>
-          </a>
-        ) : (
-          r.sourceSite
+    <li className="recipe-card recipe-card-thumb">
+      <RecipeThumb url={r.thumbUrl} />
+      <div>
+        <h2>
+          <Link href={`/recipe/${r.catalogId}`}>{r.title}</Link>
+        </h2>
+        <p className="meta">
+          {r.cuisine && <span>{r.cuisine} · </span>}
+          {/* REQ-1.4, BR-8: always show the source; link it when it's a real web page. */}
+          Source:{' '}
+          {isWebLink(r.sourceUrl) ? (
+            <a href={r.sourceUrl} rel="noopener noreferrer" target="_blank">
+              {r.sourceSite}
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            r.sourceSite
+          )}
+        </p>
+        {r.tags.length > 0 && (
+          <ul className="tag-list" aria-label="Tags">
+            {r.tags.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
         )}
-      </p>
-      {r.tags.length > 0 && (
-        <ul className="tag-list" aria-label="Tags">
-          {r.tags.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-      )}
+      </div>
     </li>
   )
 }

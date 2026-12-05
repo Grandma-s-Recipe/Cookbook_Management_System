@@ -168,3 +168,13 @@ button.danger { background: var(--ff-error); }
 .scan-text { margin: 0.75rem 0 1rem; }
 .scan-text summary { cursor: pointer; font-weight: 600; }
 .scan-text textarea { width: 100%; margin: 0.5rem 0; padding: 0.5rem; font: 0.9rem/1.4 ui-monospace, monospace; border: 1px solid var(--ff-border); border-radius: 6px; }
+
+/* Recipe photos (REQ-1.9, REQ-3.7, REQ-10.7) */
+.recipe-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: #f1ede6; }
+.recipe-card-thumb { display: flex; gap: 0.75rem; align-items: flex-start; }
+.recipe-card-thumb > div { min-width: 0; }
+.recipe-photo { display: block; width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; margin: 0.5rem 0 1rem; background: #f1ede6; }
+.photo-field { border: 1px solid var(--ff-border); border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+.photo-field legend { font-weight: 600; padding: 0 0.25rem; }
+.photo-preview { width: 100%; max-width: 320px; max-height: 240px; object-fit: cover; border-radius: 6px; }
+.photo-buttons { display: flex; flex-wrap: wrap; gap: 1rem; }

@@ -278,6 +278,7 @@ function recipe(): RecipeView {
     steps: ['Heat the oven to 425°F (220°C).', 'Roast for 30 minutes.'],
     modified: false,
     copyOf: null,
+    photo: null,
   }
 }
 

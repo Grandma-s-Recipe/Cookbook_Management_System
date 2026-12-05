@@ -10,6 +10,7 @@
 //   /catalog?q=chicken&cuisine=Indian&tag=quick&tag=one-pot&sort=newest&page=2
 
 import { catalogDb, isUuid } from '@/lib/db'
+import { photoFromColumns } from '@/lib/photos/rules'
 import type { IngredientLine, RecipeView } from '@/lib/recipes/view'
 
 export const PAGE_SIZE = 20 // REQ-1.1
@@ -95,6 +96,7 @@ export type CatalogResult = {
   tags: string[]
   sourceSite: string
   sourceUrl: string
+  thumbUrl: string | null // REQ-1.9: null shows a placeholder
 }
 
 export type FilterOption = { value: string; count: number }
@@ -132,7 +134,7 @@ export async function searchCatalog(query: CatalogQuery): Promise<CatalogSearch>
     sql`
       with p as (select websearch_to_tsquery('english', coalesce(${q}::text, '')) as tsq),
       matches as (
-        select r.catalog_id, r.title, r.cuisine, r.tags, r.source_site, r.source_url, r.parsed_at,
+        select r.catalog_id, r.title, r.cuisine, r.tags, r.source_site, r.source_url, r.parsed_at, r.thumb_path,
                case when ${q}::text is null then null
                     else ts_rank_cd(r.search_vector, p.tsq) + word_similarity(${q}::text, r.title) end as rank
         from catalog.recipe r cross join p
@@ -141,7 +143,7 @@ export async function searchCatalog(query: CatalogQuery): Promise<CatalogSearch>
           and (cardinality(${query.tags}::text[]) = 0 or r.tags @> ${query.tags}::text[])
           and (${q}::text is null or r.search_vector @@ p.tsq or ${q}::text <% r.title)
       )
-      select catalog_id, title, cuisine, tags, source_site, source_url,
+      select catalog_id, title, cuisine, tags, source_site, source_url, thumb_path,
              count(*) over () as total
       from matches
       order by
@@ -176,6 +178,7 @@ export async function searchCatalog(query: CatalogQuery): Promise<CatalogSearch>
       tags: r.tags ?? [],
       sourceSite: r.source_site,
       sourceUrl: r.source_url,
+      thumbUrl: r.thumb_path ?? null,
     })),
     total,
     pageCount: Math.ceil(total / PAGE_SIZE),
@@ -199,7 +202,7 @@ export async function getCatalogRecipe(id: string): Promise<RecipeView | null> {
   const [rows, ingredients, steps] = await sql.transaction([
     sql`
       select catalog_id, title, description, cuisine, tags, servings, prep_minutes, cook_minutes,
-             source_site, source_url
+             source_site, source_url, photo_path, thumb_path
       from catalog.recipe
       where catalog_id = ${id} and status = 'active'`,
     sql`
@@ -227,6 +230,7 @@ export async function getCatalogRecipe(id: string): Promise<RecipeView | null> {
     steps: steps.map((s) => s.text),
     modified: false,
     copyOf: null,
+    photo: photoFromColumns(r.photo_path, r.thumb_path),
   }
 }
 

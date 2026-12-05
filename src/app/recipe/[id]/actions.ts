@@ -6,7 +6,9 @@ import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/session'
 import { getCatalogRecipe } from '@/lib/catalog'
 import { isLibraryFull } from '@/lib/db'
-import { getOwnRecipe, getSaveCopyStatus, libraryFullMessage, saveCopy, updateOwnRecipe } from '@/lib/library'
+import { getOwnRecipe, getSaveCopyStatus, libraryFullMessage, saveCopy, updateOwnRecipe, updateOwnRecipeAndPhoto } from '@/lib/library'
+import { deletePhotos } from '@/lib/photos/store'
+import { readPhotoForm } from '@/lib/photos/upload'
 import { inputFromRecipe, parseRecipeForm, type RecipeFormState } from '@/lib/recipes/form'
 import { isUnitSystem, parseScale, scaledVersion } from '@/lib/units'
 
@@ -63,10 +65,20 @@ export async function updateRecipeAction(_prev: RecipeFormState, form: FormData)
     return { message: 'Your changes weren’t saved yet. Fix the highlighted fields, then save again.', errors }
   }
 
+  // REQ-3.7, REQ-3.8: a new photo is stored first; whichever photo ends up unused is deleted.
+  const photo = await readPhotoForm(form, user.userId)
+  if ('error' in photo) return { message: photo.error, errors: { photo: photo.error } }
+  const newFiles = photo.uploaded ? [photo.uploaded.url, photo.uploaded.thumbUrl] : []
+
   try {
-    const saved = await updateOwnRecipe(user.userId, recipeId, input)
-    if (!saved) return { message: 'This recipe couldn’t be found. It may have been deleted, so your changes weren’t saved.' }
+    const result = await updateOwnRecipeAndPhoto(user.userId, recipeId, input, photo.change)
+    if (!result.saved) {
+      await deletePhotos(newFiles)
+      return { message: 'This recipe couldn’t be found. It may have been deleted, so your changes weren’t saved.' }
+    }
+    await deletePhotos(result.unusedPhotoUrls)
   } catch (err) {
+    await deletePhotos(newFiles)
     console.error('Saving a recipe failed:', err)
     return { message: 'Your changes weren’t saved. The recipe database didn’t respond. Please try again in a moment.' }
   }

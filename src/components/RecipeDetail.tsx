@@ -1,7 +1,8 @@
 // One recipe page layout for catalog recipes, saved copies, and private recipes
 // (REQ-1.5). The page passes in its buttons as `actions`.
 // The ingredients and steps, with the servings control and unit toggle, are in
-// ScaledRecipe (REQ-1.11 to REQ-1.15). The photo and Cooking Mode come with their M3 issues.
+// ScaledRecipe (REQ-1.11 to REQ-1.15). The photo's display version shows when there is
+// one (REQ-3.7); Cooking Mode comes with its M3 issue.
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -57,6 +58,10 @@ export function RecipeDetail({
           <p className="hint">The catalog recipe you copied has been removed. Your copy is safe and stays in your Library.</p>
         )}
         <h1>{r.title}</h1>
+        {r.photo && (
+          // eslint-disable-next-line @next/next/no-img-element -- already a compressed WebP (at most 100 KB) in Vercel Blob
+          <img className="recipe-photo" src={r.photo.url} alt={`Photo of ${r.title}`} decoding="async" />
+        )}
         {r.description && <p className="lead">{r.description}</p>}
 
         {r.source && (

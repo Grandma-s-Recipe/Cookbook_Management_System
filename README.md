@@ -141,6 +141,7 @@ Put these in `.env.local` for your computer, and in **Vercel → Settings → En
 | `EMAIL_FROM` | both | The sender address verified in Brevo → Senders |
 | `EMAIL_FROM_NAME` | optional | Sender name, default "Forkful" |
 | `APP_URL` | optional | Base address for email links. On Vercel it defaults to the production address; locally to <http://localhost:3000>. |
+| `BLOB_READ_WRITE_TOKEN` | both | Recipe photo storage. Vercel adds it when a public Blob store is connected to the project (Storage → Create → Blob); copy the same value into `.env.local`. Without it, saving a recipe with a photo fails with a message; everything else works. |
 
 Generate random secrets with:
 
@@ -209,7 +210,7 @@ The row-level security tests use a real database: a Neon branch called `test`, c
 | `DATABASE_URL_TEST` | `forkful_app` | `tests/recipe-rls.test.ts`, `tests/recipe-page.test.ts`, `tests/save-copy.test.ts`, `tests/library.test.ts` |
 | `DATABASE_URL_TEST_CATALOG_READ` | `catalog_reader` | `tests/catalog-search.test.ts`, `tests/recipe-page.test.ts` (need the seed recipes on the test branch) |
 
-Each test file is skipped when its variable is missing, and refuses to run if its variable has the same host as the real one (`DATABASE_URL_APP` or `DATABASE_URL_CATALOG_READ`), so it can't touch the real data. The database tests create users named `rlstest_…`, `pagetest_…`, `copytest_…`, and `libtest_…` and delete them at the end. `npm test` runs the test files one at a time, because some of them change the shared recipe limit for a moment. The catalog tests only read.
+Each test file is skipped when its variable is missing, and refuses to run if its variable has the same host as the real one (`DATABASE_URL_APP` or `DATABASE_URL_CATALOG_READ`), so it can't touch the real data. The database tests create users named `rlstest_…`, `pagetest_…`, `copytest_…`, `libtest_…`, and `phototest_…` and delete them at the end. `npm test` runs the test files one at a time, because some of them change the shared recipe limit for a moment. The catalog tests only read.
 
 ## Deployment
 

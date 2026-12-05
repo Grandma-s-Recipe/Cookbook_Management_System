@@ -1,6 +1,7 @@
 // What a recipe page shows. Catalog recipes, saved copies, and private recipes
 // all become a RecipeView, so they share one page layout (REQ-1.5).
 
+import type { RecipePhoto } from '@/lib/photos/rules'
 import type { RecipeContent } from '@/lib/recipes/hash'
 
 export type RecipeKind = 'catalog' | 'saved_copy' | 'private'
@@ -31,6 +32,7 @@ export type RecipeView = {
   steps: string[]
   modified: boolean // saved copies changed since saving (REQ-2.3)
   copyOf: { catalogId: string; sourceHash: string } | null // saved copies only (REQ-2.6)
+  photo: RecipePhoto | null // display version and thumbnail (REQ-1.9, REQ-3.7); null shows a placeholder in lists
 }
 
 /** The parts of a recipe that count for "Modified" and "Original updated" (see hash.ts). */

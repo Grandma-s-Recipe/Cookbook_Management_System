@@ -1,12 +1,13 @@
 // My Library (SRS §4.10 · REQ-10.1–10.6 · NFR-5), plus choosing recipes to delete (REQ-5.4).
 // Only for logged-in users; others are sent to log in.
-// Thumbnails (REQ-10.7) come with the Recipe photos issue in M3.
+// Each recipe shows its thumbnail, or a placeholder (REQ-10.7).
 
 import type { Metadata } from 'next'
 import Form from 'next/form'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
+import { RecipeThumb } from '@/components/RecipeThumb'
 import { getCurrentUser } from '@/lib/auth/session'
 import {
   getLibrary,
@@ -202,6 +203,7 @@ function RecipeList({ items, searching, total }: { items: LibraryItem[]; searchi
             <label htmlFor={`select-${r.recipeId}`} className="visually-hidden">
               Select {r.title}
             </label>
+            <RecipeThumb url={r.thumbUrl} />
             <div>
               <h2>
                 <Link href={`/recipe/${r.recipeId}`}>{r.title}</Link>

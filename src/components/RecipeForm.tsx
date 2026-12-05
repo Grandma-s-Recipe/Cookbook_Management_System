@@ -6,6 +6,7 @@
 //   - Leaving with unsaved changes asks first (NFR-10, REQ-3.5).
 //   - Unsaved changes are kept in this browser while typing, and offered back
 //     after an accidental close or crash (NFR-9). They're removed once saved or discarded.
+//     (Not the photo: files can't be kept there. See PhotoField, REQ-3.7.)
 
 import Link from 'next/link'
 import {
@@ -19,6 +20,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import { PhotoField } from '@/components/PhotoField'
+import type { RecipePhoto } from '@/lib/photos/rules'
 import { FIELD, LIMITS, type RecipeDraft, type RecipeFormState } from '@/lib/recipes/form'
 import { UNITS } from '@/lib/recipes/ingredients'
 
@@ -93,9 +96,13 @@ type Props = {
   submitLabel: string
   /** Sent with the form when editing an existing recipe. */
   recipeId?: string
+  /** The recipe's photo now, when editing (REQ-2.8, REQ-3.7). */
+  photo?: RecipePhoto | null
+  /** Shown under the current photo, e.g. that a saved copy shows the catalog's photo. */
+  photoNote?: string
 }
 
-export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel, recipeId }: Props) {
+export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel, recipeId, photo = null, photoNote }: Props) {
   const [state, dispatch, pending] = useActionState<RecipeFormState, FormData>(action, {})
 
   const [fields, setFields] = useState<Fields>(() => ({
@@ -116,7 +123,9 @@ export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel,
     (initial.steps.length ? initial.steps : ['']).map((text, i) => ({ key: `start-${i}`, text })),
   )
   const [startedAs] = useState(() => snapshot(fields, ingredients, steps))
-  const dirty = snapshot(fields, ingredients, steps) !== startedAs
+  const [photoChanged, setPhotoChanged] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const dirty = photoChanged || snapshot(fields, ingredients, steps) !== startedAs
 
   const added = useRef(0) // only used in click handlers
   const newKey = () => `added-${added.current++}`
@@ -230,6 +239,8 @@ export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel,
       <label htmlFor="description">Description</label>
       <textarea id="description" name={FIELD.description} value={fields.description} onChange={setField('description')} rows={3} maxLength={LIMITS.description} {...invalid('description')} />
       {errorText('description')}
+
+      <PhotoField current={photo} note={photoNote} error={errors.photo} onChange={setPhotoChanged} onBusy={setPhotoBusy} />
 
       <div className="form-row">
         <div className="field">
@@ -352,7 +363,7 @@ export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel,
       {errorText('notes')}
 
       <div className="actions">
-        <button type="submit" disabled={pending}>{pending ? 'Saving…' : submitLabel}</button>
+        <button type="submit" disabled={pending || photoBusy}>{pending ? 'Saving…' : submitLabel}</button>
         <Link href={cancelHref} onClick={onCancel}>Cancel</Link>
         {dirty && !pending && <span className="hint">You have unsaved changes.</span>}
       </div>

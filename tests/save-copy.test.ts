@@ -56,6 +56,7 @@ function catalogRecipe(): RecipeView {
     steps: ['Warm the oil.', 'Add the tomatoes and simmer.', 'Blend and serve with basil.'],
     modified: false,
     copyOf: null,
+    photo: null,
   }
 }
 
