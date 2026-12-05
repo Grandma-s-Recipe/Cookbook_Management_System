@@ -266,6 +266,20 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 29. 2026-12-05: Profile and account deletion
+
+- **Choice:**
+  - **Current password for every change** (UC-7 step 3, A1): username, email, password, and deleting the account all ask for it; only the unit preference doesn't. A wrong password changes nothing.
+  - **Username** (REQ-7.2): same rules and case-insensitive uniqueness as sign-up; changing only its case is allowed.
+  - **Password** (REQ-7.2, REQ-7.4): after a change, every other session on the account is ended (`endOtherSessions`); this browser stays logged in.
+  - **Email** (REQ-7.3, REQ-7.7): a single-use `email_change` link (the `auth_token` table already had `new_email`) is sent to the new address, and a notice to the current one, so a stolen password can't quietly move an account. The old email stays until the link is used. A newer request or "Cancel the email change" makes older links stop working; links expire after 24 hours, and the daily cleanup removes them. The link opens `/confirm-email`, which asks for a click, like `/verify`, so email scanners can't use it up. If someone else has taken the address by then, nothing changes.
+  - **Deleting** (REQ-7.5, REQ-7.6, UC-7 A2): `/profile/delete` says what will go (with the recipe count), then needs a tick and the current password. One `delete from app.users` removes the account; the database cascades remove its recipes, ingredients, steps, tags, sessions, and links. The user's own photos are then deleted from Blob (catalog photos on their copies stay). The session ends and `/account-deleted` confirms it. Backups: only the last 7 nightly backups are kept, so the data is gone from them within 7 days. `deleteAccountData()` does the work without the checks, for the admin's delete (REQ-6.3).
+  - **Admins** can't delete their own account from the Profile page, so the site always keeps an admin.
+- **Why:** follows UC-7 as written, reuses the existing token table, email links, and cascades, and keeps every change all-or-nothing.
+- **Trade-offs:** the account-deleted page can't prove the backups are gone; that relies on keeping only 7 nightly backups. A user who loses access to their old email can still change it, since only the password is needed; that's what UC-7 specifies.
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:

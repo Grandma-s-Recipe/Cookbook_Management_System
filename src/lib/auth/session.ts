@@ -77,3 +77,14 @@ export async function endSession(): Promise<void> {
   if (token) await appDb()`delete from app.session where token_hash = ${hashToken(token)}`
   jar.delete(COOKIE)
 }
+
+/**
+ * After a password change (REQ-7.2), log out every other browser on this account,
+ * keeping this one. Call only from a server action or route handler.
+ */
+export async function endOtherSessions(userId: string): Promise<void> {
+  const token = (await cookies()).get(COOKIE)?.value
+  await appDb()`
+    delete from app.session
+    where user_id = ${userId} and token_hash <> ${token ? hashToken(token) : ''}`
+}

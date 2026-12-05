@@ -178,3 +178,10 @@ button.danger { background: var(--ff-error); }
 .photo-field legend { font-weight: 600; padding: 0 0.25rem; }
 .photo-preview { width: 100%; max-width: 320px; max-height: 240px; object-fit: cover; border-radius: 6px; }
 .photo-buttons { display: flex; flex-wrap: wrap; gap: 1rem; }
+
+/* Profile (UC-7) */
+.form-small h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
+.profile-summary { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 1rem 0; }
+.profile-summary dt { font-weight: 600; }
+.profile-summary dd { margin: 0; }
+.profile-danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--ff-border); }

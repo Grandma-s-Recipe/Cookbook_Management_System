@@ -1,19 +1,22 @@
-// Account logic: sign up, email verification, login checks, password reset, cleanup.
-// (SRS §4.8 Account Creation, §4.9 Login and Authentication)
+// Account logic: sign up, email verification, login checks, password reset, cleanup,
+// and the profile: changing username, email, and password, and deleting the account.
+// (SRS §4.7 User Profiles, §4.8 Account Creation, §4.9 Login and Authentication)
 //
 // No Next.js APIs in here (no cookies, no redirects); the server actions in
 // src/app/(auth)/actions.ts call these functions and handle the web side.
 
-import { appDb } from '@/lib/db'
+import { appDb, asUser } from '@/lib/db'
 import { linkEmail, sendEmail } from '@/lib/email'
 import { burnPasswordCheck, hashPassword, verifyPassword } from '@/lib/auth/password'
 import { generateToken, hashToken } from '@/lib/auth/tokens'
 import { normalizeEmail, validateEmail, validatePassword, validateUsername } from '@/lib/auth/validation'
+import { ownPhotoUrls, photoFromColumns } from '@/lib/photos/rules'
 import type { UnitSystem } from '@/lib/units'
 
 const VERIFY_HOURS = 24 // REQ-8.6
 const RESET_HOURS = 1 // REQ-9.5
 const UNVERIFIED_DAYS = 7 // REQ-8.8
+const EMAIL_CHANGE_HOURS = 24 // REQ-7.7
 
 export type FieldErrors = Partial<Record<'username' | 'email' | 'password' | 'confirm' | 'age', string>>
 
@@ -266,4 +269,258 @@ function isUniqueViolation(err: unknown): boolean {
 /** Save which units the recipe pages start in: 'original', 'us', or 'metric'. */
 export async function setUnitPreference(userId: string, system: UnitSystem): Promise<void> {
   await appDb()`update app.users set unit_preference = ${system} where user_id = ${userId}`
+}
+
+// ---------------------------------------------------------------------------
+// Profile (REQ-7.1 to 7.7; decision 29)
+// ---------------------------------------------------------------------------
+
+export type Profile = {
+  username: string
+  email: string
+  role: 'home_cook' | 'admin'
+  createdAt: string
+  pendingEmail: { email: string; expiresAt: string; hoursLeft: number } | null // REQ-7.3: waiting for its link to be used
+}
+
+/** REQ-7.1: what the Profile page shows. */
+export async function getProfile(userId: string): Promise<Profile | null> {
+  const [row] = await appDb()`
+    select u.username, u.email, u.role, u.created_at, t.new_email, t.expires_at, 
+      greatest(1, ceil(extract(epoch from t.expires_at - now()) / 3600))::int as hours_left
+    from app.users u
+    left join lateral (
+      select new_email, expires_at from app.auth_token
+      where user_id = u.user_id and purpose = 'email_change' and used_at is null and expires_at > now()
+      order by created_at desc
+      limit 1
+    ) t on true
+    where u.user_id = ${userId}`
+  if (!row) return null
+  return {
+    username: row.username,
+    email: row.email,
+    role: row.role,
+    createdAt: new Date(row.created_at).toISOString(),
+    pendingEmail: row.new_email
+      ? { email: row.new_email, expiresAt: new Date(row.expires_at).toISOString(), hoursLeft: row.hours_left }
+      : null,
+  }
+}
+
+/** Which field each profile error belongs to; `current` is the current-password box. */
+export type ProfileErrors = Partial<Record<'username' | 'email' | 'password' | 'confirm' | 'current' | 'form', string>>
+export type ProfileResult = { ok: true } | { ok: false; errors: ProfileErrors }
+
+const NEED_CURRENT = 'Enter your current password. It’s needed to confirm changes to your account. Type it in, then save.'
+const WRONG_CURRENT = 'That isn’t your current password, so nothing was changed. Type your current password again.'
+const NO_ACCOUNT = 'Your account couldn’t be found. It may have just been deleted. Log in again.'
+
+/** UC-7 step 3, A1: every profile change needs the current password. */
+async function checkCurrentPassword(userId: string, password: string): Promise<boolean> {
+  const [user] = await appDb()`select password_hash from app.users where user_id = ${userId}`
+  if (!user) {
+    await burnPasswordCheck(password)
+    return false
+  }
+  return verifyPassword(user.password_hash, password)
+}
+
+/** REQ-7.2: change the username, after the current password (UC-7). */
+export async function changeUsername(userId: string, username: string, currentPassword: string): Promise<ProfileResult> {
+  const name = username.trim()
+  const invalid = validateUsername(name)
+  if (invalid) return { ok: false, errors: { username: invalid } }
+  if (!currentPassword) return { ok: false, errors: { current: NEED_CURRENT } }
+  if (!(await checkCurrentPassword(userId, currentPassword))) return { ok: false, errors: { current: WRONG_CURRENT } }
+  try {
+    const rows = await appDb()`update app.users set username = ${name} where user_id = ${userId} returning 1`
+    if (!rows.length) return { ok: false, errors: { form: NO_ACCOUNT } }
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return { ok: false, errors: { username: 'That username is already taken. Each username can belong to only one account. Choose a different one.' } }
+    }
+    throw err
+  }
+  return { ok: true }
+}
+
+/**
+ * REQ-7.2, REQ-7.4: change the password, after the current one. The caller then
+ * ends the account's other sessions (endOtherSessions in session.ts).
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  password: string,
+  confirm: string,
+): Promise<ProfileResult> {
+  const invalid = validatePassword(password)
+  if (invalid) return { ok: false, errors: { password: invalid } }
+  if (password !== confirm) {
+    return { ok: false, errors: { confirm: 'The new passwords don’t match. Both new password fields must be the same. Type them again.' } }
+  }
+  if (!currentPassword) return { ok: false, errors: { current: NEED_CURRENT } }
+  if (!(await checkCurrentPassword(userId, currentPassword))) return { ok: false, errors: { current: WRONG_CURRENT } }
+  const rows = await appDb()`update app.users set password_hash = ${await hashPassword(password)} where user_id = ${userId} returning 1`
+  return rows.length ? { ok: true } : { ok: false, errors: { form: NO_ACCOUNT } }
+}
+
+/**
+ * Start an email change without any checks, and return the raw token for the link.
+ * Cancels any earlier pending change. Use requestEmailChange(); exported for tests.
+ */
+export async function startEmailChange(userId: string, newEmail: string): Promise<string> {
+  const token = generateToken()
+  await appDb().transaction([
+    appDb()`update app.auth_token set used_at = now()
+            where user_id = ${userId} and purpose = 'email_change' and used_at is null`,
+    appDb()`insert into app.auth_token (user_id, purpose, token_hash, new_email, expires_at)
+            values (${userId}, 'email_change', ${hashToken(token)}, ${newEmail},
+                    now() + make_interval(hours => ${EMAIL_CHANGE_HOURS}))`,
+  ])
+  return token
+}
+
+/**
+ * REQ-7.3, REQ-7.4: after the current password, email a single-use link to the new
+ * address. The old address stays until the link is used, and is told about the
+ * change. Unused links stop working after 24 hours (REQ-7.7).
+ */
+export async function requestEmailChange(
+  userId: string,
+  newEmail: string,
+  currentPassword: string,
+): Promise<{ ok: true; email: string; emailSent: boolean } | { ok: false; errors: ProfileErrors }> {
+  const email = newEmail.trim()
+  const invalid = validateEmail(email)
+  if (invalid) return { ok: false, errors: { email: invalid } }
+  if (!currentPassword) return { ok: false, errors: { current: NEED_CURRENT } }
+
+  const [user] = await appDb()`select email, password_hash from app.users where user_id = ${userId}`
+  if (!user) {
+    await burnPasswordCheck(currentPassword)
+    return { ok: false, errors: { form: NO_ACCOUNT } }
+  }
+  if (!(await verifyPassword(user.password_hash, currentPassword))) return { ok: false, errors: { current: WRONG_CURRENT } }
+  if (normalizeEmail(user.email) === normalizeEmail(email)) {
+    return { ok: false, errors: { email: 'That’s already your email address. Nothing needs changing. Enter a different one.' } }
+  }
+  const taken = await appDb()`
+    select 1 from app.users where lower(email) = ${normalizeEmail(email)} and user_id <> ${userId}`
+  if (taken.length) {
+    return { ok: false, errors: { email: 'An account with that email already exists. Each email can have only one account (BR-5). Use a different one.' } }
+  }
+
+  const token = await startEmailChange(userId, email)
+  let emailSent = true
+  try {
+    await sendEmail(
+      linkEmail({
+        to: email,
+        subject: 'Confirm your new Forkful email',
+        intro: 'You asked to change the email address on your Forkful account to this one.',
+        buttonText: 'Confirm my new email',
+        url: `${appUrl()}/confirm-email?token=${token}`,
+        outro: `This link works once and expires in ${EMAIL_CHANGE_HOURS} hours. Until then, your account keeps its current email. If you didn’t ask for this, ignore this email.`,
+      }),
+    )
+  } catch (err) {
+    console.error('Could not send email-change email:', err instanceof Error ? err.message : err)
+    emailSent = false
+  }
+  // Tell the current address too, so a stolen password can't quietly move the account.
+  try {
+    await sendEmail(
+      linkEmail({
+        to: user.email,
+        subject: 'Your Forkful email is being changed',
+        intro: `Someone asked to change your Forkful account’s email to ${email}. It changes only once the link sent there is used.`,
+        buttonText: 'Open my profile',
+        url: `${appUrl()}/profile`,
+        outro: 'If this wasn’t you, log in, cancel the change on your profile, and change your password.',
+      }),
+    )
+  } catch (err) {
+    console.error('Could not send email-change notice:', err instanceof Error ? err.message : err)
+  }
+  return { ok: true, email, emailSent }
+}
+
+/** REQ-7.3: use the link once, if it hasn't expired (REQ-7.7), and switch to the new email. */
+export async function confirmEmailChange(token: string): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+  const broken =
+    'This link doesn’t work. It may have expired (links last 24 hours), been used already, or been replaced by a newer one. Request the change again from your profile.'
+  if (!token) return { ok: false, error: broken }
+  try {
+    const rows = await appDb()`
+      with t as (
+        update app.auth_token set used_at = now()
+        where token_hash = ${hashToken(token)} and purpose = 'email_change'
+          and used_at is null and expires_at > now()
+        returning user_id, new_email
+      )
+      update app.users u set email = t.new_email
+      from t where u.user_id = t.user_id
+      returning u.email`
+    return rows.length ? { ok: true, email: rows[0].email } : { ok: false, error: broken }
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      // Someone else took the address since the link was sent; the link stays unused.
+      return { ok: false, error: 'That email now belongs to another account, so your email wasn’t changed. Request a change to a different address.' }
+    }
+    throw err
+  }
+}
+
+/** Cancel a pending email change (UC-7): its link stops working. */
+export async function cancelEmailChange(userId: string): Promise<void> {
+  await appDb()`update app.auth_token set used_at = now()
+                where user_id = ${userId} and purpose = 'email_change' and used_at is null`
+}
+
+/**
+ * Permanently delete an account and everything it owns: recipes, ingredients,
+ * steps, tags, sessions, and links (database cascades; REQ-7.5, REQ-7.6). Returns
+ * the account's own photo files for the caller to delete from storage; catalog
+ * photos shown on its saved copies are never listed. Also for the admin (REQ-6.3).
+ */
+export async function deleteAccountData(userId: string): Promise<{ deleted: boolean; photoUrls: string[] }> {
+  const [photos] = await asUser(userId, (sql) => [
+    sql`select photo_path, thumb_path from app.recipe where owner_id = ${userId}`,
+  ])
+  const rows = await appDb()`delete from app.users where user_id = ${userId} returning 1`
+  return {
+    deleted: rows.length > 0,
+    photoUrls: photos.flatMap((r) => ownPhotoUrls(photoFromColumns(r.photo_path, r.thumb_path), userId)),
+  }
+}
+
+/**
+ * REQ-7.5, UC-7 A2: delete your own account after confirming with your password.
+ * Admin accounts can't be deleted this way, so the site always keeps an admin.
+ */
+export async function deleteAccount(
+  userId: string,
+  currentPassword: string,
+  confirmed: boolean,
+): Promise<{ ok: true; photoUrls: string[] } | { ok: false; errors: ProfileErrors }> {
+  if (!confirmed) {
+    return { ok: false, errors: { form: 'Your account wasn’t deleted, because the box wasn’t ticked. Tick it to confirm you understand, then delete.' } }
+  }
+  if (!currentPassword) return { ok: false, errors: { current: NEED_CURRENT } }
+  const [user] = await appDb()`select role, password_hash from app.users where user_id = ${userId}`
+  if (!user) {
+    await burnPasswordCheck(currentPassword)
+    return { ok: false, errors: { form: NO_ACCOUNT } }
+  }
+  if (!(await verifyPassword(user.password_hash, currentPassword))) return { ok: false, errors: { current: WRONG_CURRENT } }
+  if (user.role === 'admin') {
+    return {
+      ok: false,
+      errors: { form: 'Admin accounts can’t be deleted from the Profile page, so the site always has an admin. Ask the team to change your role first.' },
+    }
+  }
+  const result = await deleteAccountData(userId)
+  return result.deleted ? { ok: true, photoUrls: result.photoUrls } : { ok: false, errors: { form: NO_ACCOUNT } }
 }
