@@ -1,6 +1,6 @@
 // New private recipe: /recipe/new (SRS §4.3 · REQ-3.1–3.6, 3.9 · NFR-9, NFR-10).
 // Only its owner can see it (REQ-3.2). Blocked when the Library is full (REQ-3.6).
-// The dish photo (REQ-3.7) comes with the Recipe photos issue in M3.
+// Links to Scan a recipe (UC-4). The dish photo (REQ-3.7) comes with the Recipe photos issue in M3.
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -53,6 +53,9 @@ async function NewRecipeContent() {
       <p className="hint">
         Only you can see this recipe. Fields marked * are required.
         {usage?.nearlyFull && ` You’re using ${usage.used} of your ${usage.cap} recipes.`}
+      </p>
+      <p>
+        Have it on paper? <Link href="/recipe/new/scan">Scan a printed recipe</Link> instead.
       </p>
       <RecipeForm
         action={createRecipeAction}

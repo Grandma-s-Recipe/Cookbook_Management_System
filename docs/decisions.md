@@ -232,6 +232,22 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 27. 2026-12-04: Scanning recipes with OCR
+
+- **Choice:**
+  - **In the browser** (REQ-4.9): `/recipe/new/scan` checks the file, turns PDF pages into images with PDF.js (the first 5 pages, at about 300 DPI), and reads them with Tesseract.js. Both libraries load only when a scan starts. The scan is never uploaded; its images are object URLs that are released when the page is left or another file is chosen (REQ-4.10).
+  - **Files** (REQ-4.1, REQ-4.5, NFR-16): JPG, PNG, or PDF up to 10 MB, recognized by their first bytes, not their name (`src/lib/ocr/file.ts`).
+  - **Tesseract settings:** English, LSTM engine, page segmentation mode 4 ("a single column of text"). On our test pages, the default automatic mode read numbered steps out of order (the numbers came out apart from their text); mode 4 kept them in order and scored 97–100%.
+  - **Where the code comes from:** Tesseract.js loads its worker, engine, and English data (about 10 MB, then cached by the browser) from the jsDelivr CDN, and PDF.js loads its worker from there too. That keeps them out of our Vercel deployment and costs nothing. Only code and language data come from the CDN; the scan stays in the browser.
+  - **Time limit** (REQ-4.7): 30 seconds from the start of reading; then, or on any error, the page offers Try again, Type it in (with the scan still shown), or another file.
+  - **Splitting** (REQ-4.6, REQ-4.13; `src/lib/ocr/parse.ts`): headings like "Ingredients" and "Directions" when the page has them, otherwise the shape of each line (lines starting with an amount are ingredients, the rest after them are steps). The title is the first line; "Serves 4", "Prep: 10 min", and "Cook: 1 hr 15 min" fill servings and times. Steps are joined across wrapped lines, by their numbers or, without numbers, by full stops. Ingredient lines are split into quantity (fractions such as 1½ and 1 1/2, ranges such as 2–3 or 1 to 2), unit (mapped to the form's list: "Tbsp.", "T", "tablespoons" → tbsp; capital T is a tablespoon, small t a teaspoon), name, and note (after the first comma, plus anything in brackets). Common OCR slips are allowed for: bullets read as "e", "¢", or "°", "11/2" for 1 1/2, and "l cup" for 1 cup. A line that can't be split goes into the Name box as written, and the page says how many there are. One scan is one recipe (UC-4): when the text has more than one "Ingredients" heading, only the first recipe (from the top down to the next recipe's title) fills the form, and the page says how many recipes it found.
+  - **Review** (REQ-4.3, REQ-4.8): the scan beside the same `RecipeForm` as manual entry, saved by the same `createRecipeAction`, so the required-field check and the 100-recipe limit are identical. The scanned text is also editable, with "Fill the form again from this text".
+  - **Testing** (NFR-20, NFR-2): five of our own seed recipes, printed and scanned, with the exact printed text in `tests/fixtures/ocr/`. `tests/ocr-accuracy.test.ts` runs Tesseract.js on the scans with the same settings and checks at least 90% character accuracy (1 − edit distance ÷ expected length, ignoring line breaks and extra spaces) and a 90th percentile under 15 seconds. `tests/ocr.test.ts` checks the splitting on the printed text and on real Tesseract output.
+- **Why:** Tesseract.js is free, needs no server, and keeps scans private, which the $0 and privacy constraints require. Reusing the manual form means one set of rules for saving.
+- **Trade-offs:** reading speed depends on the user's device, and the first scan also waits for the English data to download. Handwriting reads poorly (SRS known limitation; better handwriting OCR is in Appendix E). Unicode fractions such as "¾" are often misread, so those lines need fixing by hand. The optional dish photo (REQ-4.12) comes with the Recipe photos issue. NFR-2 is checked by the Jest test on a laptop and by the reading time the scan page logs to the browser console.
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:
