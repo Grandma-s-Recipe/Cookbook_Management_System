@@ -1,6 +1,6 @@
 # Accessibility, phones, and browsers: results
 
-Record for the Final issue covering NFR-19, NFR-21, NFR-22, NFR-23, NFR-24, and NFR-30. Checked on 2026-12-06 on the live site, https://forkful-recipe-manager.vercel.app, from a Windows laptop and an Android phone.
+Record for the Final issue covering NFR-19, NFR-21, NFR-22, NFR-23, NFR-24, and NFR-30. Checked on 2026-12-06 on the live site, <https://forkful-recipe-manager.vercel.app>, from a Windows laptop and an Android phone.
 
 ## Summary
 
@@ -26,6 +26,7 @@ Record for the Final issue covering NFR-19, NFR-21, NFR-22, NFR-23, NFR-24, and 
 Lighthouse lists 10 "items to manually check" on each page (focus order, visible focus, and the like); the keyboard and screen-reader checks below cover them.
 
 Other findings, left for the "Pages load quickly" issue:
+
 - **Layout shift** on Search (0.915) and Library (0.781): the whole main area moves when the results replace the "Loading…" line. This causes the 76 performance scores.
 - **"Browser errors were logged to the console"** on every page (best practices 96): the site has no favicon, so the browser’s request for `/favicon.ico` gets a 404.
 - **No meta description** on recipe pages (SEO 91).
@@ -35,6 +36,7 @@ Other findings, left for the "Pages load quickly" issue:
 Tab and Shift+Tab reach every link, button, and field in a sensible order, with a visible focus outline; the arrow keys work in radio groups, selects, the scrollable admin table, and cooking mode; nothing traps focus. After a failed form submit, focus lands on the field with the problem.
 
 What the code does to support this:
+
 - Every field has a visible label; error messages are linked to their field, so screen readers read both.
 - In the recipe form, after Add, Remove, Up, or Down on an ingredient or step, focus goes to a sensible field or button instead of the top of the page. The same after keeping or removing a photo.
 - Each scan stage (reading, failed, review) moves focus to its main message.
