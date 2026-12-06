@@ -61,7 +61,7 @@ export function linkEmail(opts: {
   const text = `${opts.intro}\n\n${opts.buttonText}: ${opts.url}\n\n${opts.outro}\n\n— Forkful`
   const html = `<!doctype html><html><body style="font-family:system-ui,sans-serif;line-height:1.5;color:#222">
 <p>${escapeHtml(opts.intro)}</p>
-<p><a href="${escapeHtml(opts.url)}" style="display:inline-block;padding:10px 18px;background:#b4532a;color:#fff;border-radius:6px;text-decoration:none">${escapeHtml(opts.buttonText)}</a></p>
+<p><a href="${escapeHtml(opts.url)}" style="display:inline-block;padding:10px 18px;background:#5c1a28;color:#fbf8f1;border-radius:6px;text-decoration:none">${escapeHtml(opts.buttonText)}</a></p>
 <p style="font-size:14px;color:#555">If the button doesn’t work, copy this link into your browser:<br>${escapeHtml(opts.url)}</p>
 <p style="font-size:14px;color:#555">${escapeHtml(opts.outro)}</p>
 <p>— Forkful</p></body></html>`

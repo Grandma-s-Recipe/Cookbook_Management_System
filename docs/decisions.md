@@ -300,6 +300,18 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 34. 2026-12-05: Site style, palettes, and heading font
+
+- **Choice:**
+  - A cottage-kitchen look in plain CSS (`src/app/forkful.css`): aged-paper background, a holly sprig under page titles, lace scallops under the header, stitched recipe cards, and silver rules. The decorations are CSS gradients and one inline SVG mask, with no image files.
+  - Three palettes, each with a light and a dark set that follows the device: Autumn bouquet (default), Silverware, and Grandma's kitchen. Visitors choose one in the footer. The choice is kept in the browser's `localStorage`, not in the account, and a small script in `<head>` applies it before the page paints.
+  - Headings use Cormorant Garamond through `next/font`, downloaded at build time and served from our own site. Body text stays in the system font.
+  - Every text color pair passes WCAG 2.1 AA (4.5:1), and control borders and the focus ring pass 3:1 (NFR-22). Print and cooking mode leave the decorations out.
+- **Why:** a warmer, more welcoming look without a CSS library, still at $0, and with no request to Google from visitors' browsers.
+- **Trade-offs:** six color sets to keep in contrast whenever one changes. The palette doesn't follow a user to another browser. One more font file to load.
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:

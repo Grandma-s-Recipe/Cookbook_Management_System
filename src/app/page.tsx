@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 export default function HomePage() {
   return (
-    <section>
+    <section className="hero">
       <h1>Your recipes, all in one place</h1>
       <p className="lead">
         Browse the Forkful catalog, save a copy of any recipe and make it your own, and keep family recipes private
