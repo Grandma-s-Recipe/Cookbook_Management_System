@@ -369,8 +369,11 @@ CREATE TABLE IF NOT EXISTS app.catalog_import (
   error        text,
   catalog_id   uuid REFERENCES catalog.recipe (catalog_id) ON DELETE SET NULL,
   created_at   timestamptz NOT NULL DEFAULT now(),
-  dismissed_at timestamptz                      -- hidden from the dashboard once dealt with
+  dismissed_at timestamptz,                     -- hidden from the dashboard once dealt with
+  parsed       jsonb                            -- the preview, until it's added or discarded (REQ-12.4)
 );
+-- Added after the table was first created (import by URL):
+ALTER TABLE app.catalog_import ADD COLUMN IF NOT EXISTS parsed jsonb;
 CREATE INDEX IF NOT EXISTS catalog_import_status_idx ON app.catalog_import (status, created_at DESC);
 
 -- How many saved copies a catalog recipe has, across all users (UC-11 A1).

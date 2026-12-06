@@ -51,6 +51,8 @@ export default function AdminPage({ searchParams }: { searchParams: SearchParams
       <h1>Admin console</h1>
       <p>
         <Link href="/admin/catalog">Catalog curation</Link>: failed imports, flagged recipes, and editing or removing catalog recipes.
+        <br />
+        <Link href="/admin/import">Import a recipe by URL</Link>: add a recipe page to the catalog, after a preview.
       </p>
       <Suspense fallback={<p>Loading…</p>}>
         <AdminContent searchParams={searchParams} />

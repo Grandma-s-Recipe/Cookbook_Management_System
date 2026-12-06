@@ -309,6 +309,23 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 32. 2026-12-05: Import by URL
+
+- **Choice:**
+  - **Where:** `/admin/import` (linked from the console and curation), admins only. Every attempt is a row in `app.catalog_import` (new `parsed` column holds the preview), so failures show on the curation dashboard (REQ-11.1) and the page lists recent imports.
+  - **Address** (REQ-12.2): http or https only, no user name or password; the "#…" part and tracking parameters (`utm_…`, `fbclid`, …) are dropped, so one page has one address (REQ-12.3). Already in the catalog: the existing entry is shown and nothing is fetched (A3).
+  - **Safety:** the server only fetches public addresses. Local names, private and link-local IP ranges (including the cloud metadata address) are refused, and every host is looked up in DNS, including after each redirect (at most 4). 10-second time limit, 3 MB page limit.
+  - **Site rules** (BR-3, A2): the site's robots.txt is fetched first and followed for the agent `ForkfulBot` (RFC 9309: most specific group, longest match, Allow wins ties; no robots.txt means allowed; a site error means we don't fetch). A `noai` robots meta tag or `X-Robots-Tag` also stops it. Terms of use can't be read by a program, so the admin must tick "I checked this site's terms" before adding. One page per request; nothing is crawled.
+  - **Reading** (REQ-12.6): the first schema.org `Recipe` in the page's JSON-LD (top level, in a list, or in `@graph`); none means it's not a recipe page. Title, description, cuisine, servings (first number in `recipeYield`), prep and cook times (ISO 8601 durations), tags (`recipeCategory` and `keywords`), ingredients, and steps (strings, `HowToStep`, `HowToSection`). HTML is removed and entities decoded; long fields are cut to the form's limits. The source site is the page's `og:site_name`, the publisher, or the host.
+  - **Ingredients** (REQ-12.8): split with `parseIngredientLine` from the OCR work (REQ-4.13); lines that can't be split are kept as written, and the curation dashboard lists them.
+  - **Preview and confirm** (REQ-12.4, A4): nothing touches the catalog until the admin confirms; discarding marks the import rejected. Confirming inserts through `catalog_writer` (BR-7), and the recipe is searchable at once (REQ-12.5).
+  - **No photos** (REQ-12.7, BR-12): the page's image is never fetched or stored; the preview says it was left out, and a photo can be added in curation with its credit.
+  - **Failures** (NFR-27): every problem becomes a recorded, explained result; nothing an import does can affect accounts, Libraries, or OCR.
+- **Why:** JSON-LD is how most recipe sites publish recipes for search engines, so one reader covers most sites without scraping page layouts.
+- **Trade-offs:** sites without JSON-LD can't be imported. The terms check relies on the admin. The fetch runs inside a Vercel function, so a very slow site uses up to about 20 seconds of it (robots.txt plus the page).
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:
