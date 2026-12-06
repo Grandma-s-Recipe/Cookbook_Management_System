@@ -280,6 +280,20 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 30. 2026-12-05: Admin console
+
+- **Choice:**
+  - **Who:** `/admin` and its pages and actions check the admin role on every request (REQ-9.6). Logged-out visitors are sent to log in; logged-in non-admins get "not found", so the console doesn't show it exists. The header shows an "Admin" link to admins only.
+  - **Accounts** (REQ-6.1): username, email, role, status (Active, Disabled, Not verified), recipe count, and join date, newest first, with a search by username or email (500 shown at most). Row-level security only shows the site one user's recipes at a time, so recipe counts come from a new `SECURITY DEFINER` function, `app.recipe_counts()`, that returns counts only, never recipe content. It's granted to `forkful_app`; the site only calls it for admins.
+  - **Actions** (UC-6): disable and delete go through a confirmation page (`/admin/accounts/<id>?action=…`); re-enable and role changes are one click. Disabling also ends the account's sessions at once (login was already blocked by `is_disabled`); recipes are kept (REQ-6.2). Deleting reuses `deleteAccountData()` from the profile work, then deletes the account's own photos (REQ-6.3). An admin can't disable, demote, or delete their own account (UC-6 A1), so there's always an admin.
+  - **Storage** (REQ-6.4, NFR-8, UC-6 A3): the database size is read live (`pg_database_size`), against Neon's free 0.5 GB (512 MB). Photo storage is measured only when the admin presses "Measure photo storage now", because listing Blob files costs part of the free plan's 2,000 monthly advanced operations; the result is saved in `app.settings` (`photo_storage`) with its time. Either over the warning level (80% by default) shows a warning.
+  - **Settings** (NFR-29): the recipe limit, the Library warning level, and the storage warning percent are edited on the console and saved in `app.settings`; the site and the database trigger read them on every use, so changes apply at once with no redeploy.
+  - **Results** go back through `/admin?done=…&name=…` or `?error=<code>`; the page shows fixed messages for the codes, never text taken from the URL.
+- **Why:** follows UC-6, keeps row-level security in place for everything except a count, and stays inside the free Blob limits.
+- **Trade-offs:** `pg_database_size` is close to, but not exactly, what Neon bills. Photo storage can be out of date until measured again. Any `forkful_app` connection can call `app.recipe_counts()`; it only reveals how many recipes each account id has.
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:

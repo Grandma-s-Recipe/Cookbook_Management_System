@@ -21,6 +21,12 @@ export async function UserMenu() {
         Signed in as <strong>{user.username}</strong>
         {user.role === 'admin' && ' (admin)'}
       </span>
+      {/* REQ-9.6: only admins see the way to the console. */}
+      {user.role === 'admin' && (
+        <Link href="/admin" className="admin-link">
+          Admin
+        </Link>
+      )}
       <form action={logoutAction}>
         <button type="submit" className="link-button">Log out</button>
       </form>

@@ -3,7 +3,7 @@
 // is connected to the project (copy it into .env.local for local development).
 
 import { randomUUID } from 'node:crypto'
-import { del, put } from '@vercel/blob'
+import { del, list, put } from '@vercel/blob'
 import { userPhotoFolder, type RecipePhoto } from '@/lib/photos/rules'
 
 const YEAR_SECONDS = 365 * 24 * 60 * 60
@@ -44,4 +44,22 @@ export async function deletePhotos(urls: string[]): Promise<void> {
   } catch (err) {
     console.error('Deleting stored photos failed:', urls, err)
   }
+}
+
+/**
+ * Add up every stored photo file (REQ-6.4). Each page of up to 1,000 files is
+ * one "advanced operation" of the free plan's 2,000 a month, so only call this
+ * when the admin asks, and save the result (savePhotoStorage in admin.ts).
+ */
+export async function measurePhotoStorage(): Promise<{ bytes: number; files: number }> {
+  let bytes = 0
+  let files = 0
+  let cursor: string | undefined
+  do {
+    const page = await list({ cursor, limit: 1000 })
+    for (const blob of page.blobs) bytes += blob.size
+    files += page.blobs.length
+    cursor = page.hasMore ? page.cursor : undefined
+  } while (cursor)
+  return { bytes, files }
 }

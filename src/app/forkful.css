@@ -185,3 +185,17 @@ button.danger { background: var(--ff-error); }
 .profile-summary dt { font-weight: 600; }
 .profile-summary dd { margin: 0; }
 .profile-danger { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--ff-border); }
+
+/* Admin console (UC-6) */
+.admin-panel { margin: 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--ff-border); }
+.storage-line { margin: 0.5rem 0; }
+.storage-line p { margin: 0 0 0.25rem; }
+.storage-line meter { width: 100%; max-width: 28rem; height: 1rem; }
+.table-scroll { overflow-x: auto; }
+.admin-table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+.admin-table th, .admin-table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--ff-border); vertical-align: top; }
+.admin-table thead th { font-size: 0.85rem; color: var(--ff-muted); }
+.admin-table tbody th { font-weight: 600; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: center; }
+.row-actions form { margin: 0; }
+.user-menu .admin-link { font-weight: 600; }

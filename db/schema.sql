@@ -1,6 +1,7 @@
 -- Forkful database schema
 -- M1: catalog recipes, accounts, verification/reset tokens, sessions, settings, roles.
 -- M2: user recipes (app.recipe + ingredients, steps, tags) with row-level security.
+-- M3: app.recipe_counts() for the admin console.
 -- Added later: app.catalog_import in M3.
 --
 -- Run as the Neon owner role, using the DIRECT (non-pooler) connection string:
@@ -342,6 +343,18 @@ DROP POLICY IF EXISTS owner_only ON app.recipe_tag;
 CREATE POLICY owner_only ON app.recipe_tag
   USING (owner_id = app.current_user_id()) WITH CHECK (owner_id = app.current_user_id());
 
+-- ---------------------------------------------------------------------------
+-- Admin console (REQ-6.1, M3): recipe counts for every account. Row-level
+-- security shows forkful_app only one user's recipes at a time, so this
+-- function runs as its owner and returns counts only, never recipe content.
+-- The site calls it only for admins (REQ-9.6; decision 30).
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION app.recipe_counts()
+  RETURNS TABLE (owner_id uuid, recipes integer)
+  LANGUAGE sql STABLE SECURITY DEFINER
+  SET search_path = app, pg_temp
+  AS $$ SELECT r.owner_id, count(*)::integer FROM app.recipe r GROUP BY r.owner_id $$;
+
 -- ===========================================================================
 -- PRIVILEGES (NFR-18, NFR-13)
 -- ===========================================================================
@@ -371,6 +384,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE
   ON app.recipe, app.recipe_ingredient, app.recipe_step, app.tag, app.recipe_tag
   TO forkful_app;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO forkful_app;
+REVOKE ALL ON FUNCTION app.recipe_counts() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.recipe_counts() TO forkful_app;
 
 -- The catalog roles get nothing in the app schema: catalog search connects as
 -- catalog_reader, so it can't return a private recipe or saved copy even by
