@@ -2,7 +2,7 @@
 // (REQ-1.5). The page passes in its buttons as `actions`.
 // The ingredients and steps, with the servings control and unit toggle, are in
 // ScaledRecipe (REQ-1.11 to REQ-1.15). The photo's display version shows when there is
-// one (REQ-3.7); Cooking Mode comes with its M3 issue.
+// one (REQ-3.7). ScaledRecipe also has the Cooking Mode and Print buttons (REQ-13.1, REQ-13.7).
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -108,7 +108,7 @@ export function RecipeDetail({
       </p>
 
       <ScaledRecipe
-        recipe={{ id: r.id, servings: r.servings, ingredients: r.ingredients, steps: r.steps }}
+        recipe={{ id: r.id, title: r.title, servings: r.servings, ingredients: r.ingredients, steps: r.steps }}
         initialSystem={unitSystem}
         keep={keep}
       />

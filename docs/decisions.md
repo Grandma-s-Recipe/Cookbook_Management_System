@@ -324,6 +324,18 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 - **Why:** JSON-LD is how most recipe sites publish recipes for search engines, so one reader covers most sites without scraping page layouts.
 - **Trade-offs:** sites without JSON-LD can't be imported. The terms check relies on the admin. The fetch runs inside a Vercel function, so a very slow site uses up to about 20 seconds of it (robots.txt plus the page).
 
+## 33. 2026-12-05: Cooking mode and the print view
+
+- **Choice:**
+  - **Where** (REQ-13.1): a **Cooking Mode** button on every recipe page, catalog or own, for guests too (§3.6). It opens a full-screen `<dialog>` over the recipe page, not a separate page, so the servings and units chosen on the page carry over and changes made in cooking mode show on the page afterwards (REQ-13.6). `ScaledRecipe` owns the amounts and the step; the controls are one component used in both places.
+  - **The view** (REQ-13.2): one step at a time in large text, Next and Previous (also the ← and → keys), "Step n of N" read out by screen readers, and the ingredient list behind an "Ingredients" disclosure. Steps show converted oven temperatures like the page does.
+  - **Screen on** (REQ-13.3, REQ-13.5): the Screen Wake Lock API (`navigator.wakeLock.request('screen')`). If the browser doesn't have it, refuses (battery saver, for one), or drops the lock later, cooking mode carries on and says the screen may sleep.
+  - **Ending** (REQ-13.4): Finish on the last step, Exit (or Escape), switching tabs or apps, or 60 minutes. Each releases the lock and returns to the recipe page. After a tab switch or the time limit, the page says why it ended and offers to carry on from the same step; Finish and Exit start over next time.
+  - **Print** (REQ-13.7): a Print button and print styles: the recipe only (no menus, buttons, or controls), with the amounts as shown on screen and a line saying which servings and units they are. The allergen notice is kept (NFR-11).
+  - **Logic** in `src/lib/cooking.ts` (step state, exit messages, the wake-lock wrapper), tested in `tests/cooking.test.ts` with a fake Wake Lock API.
+- **Why:** a dialog keeps one copy of the scaling state and needs no new route or server work. Ending on a tab switch is what REQ-13.4 asks for; offering to carry on makes that less annoying mid-recipe.
+- **Trade-offs:** cooking mode needs JavaScript (the page itself doesn't). Browsers without the Wake Lock API (older Firefox and Safari) can't keep the screen on; they get the notice. A phone locking its screen counts as switching away, so it ends cooking mode too.
+
 ---
 
 ## If a free plan changes
