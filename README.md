@@ -134,7 +134,7 @@ Put these in `.env.local` for your computer, and in **Vercel → Settings → En
 | `DATABASE_URL` | local only | Owner connection string. Used for setup and `db:check`, never by the site. |
 | `DATABASE_URL_APP` | both | `forkful_app` connection string: accounts, sessions, settings |
 | `DATABASE_URL_CATALOG_READ` | both | `catalog_reader` connection string: read-only catalog |
-| `DATABASE_URL_CATALOG_WRITE` | both | `catalog_writer` connection string: seed script, and later import and curation |
+| `DATABASE_URL_CATALOG_WRITE` | both | `catalog_writer` connection string: seed script, catalog curation, and import by URL (admin only). Must also be set on Vercel for the curation pages |
 | `SESSION_SECRET` | both | Random string, at least 32 characters. Protects sessions and email links. Changing it logs everyone out. |
 | `CRON_SECRET` | both | Random string. Vercel sends it with the daily cron so nobody else can trigger the cleanup. |
 | `BREVO_API_KEY` | both | From Brevo → SMTP & API → API keys. Leave it out locally to print emails in the terminal instead. |
@@ -195,12 +195,13 @@ The row-level security tests use a real database: a Neon branch called `test`, c
 2. Apply the schema to the branch: open the **SQL Editor**, pick the `test` branch in the branch menu at the top, paste the whole of `db/schema.sql`, and run it. Do this again whenever `schema.sql` changes.
 3. Find the test branch's **pooled host**: on the project **Dashboard**, click **Connect**, choose the `test` branch, and turn on **Connection pooling**. The host is the part after `@` and before `/neondb`; it contains `-pooler`.
 4. Copy your `DATABASE_URL_APP` value from `.env.local` and change **only the host** to the test branch's pooled host. The user (`forkful_app`) and password stay the same, because the branch copied them.
-5. Do the same with your `DATABASE_URL_CATALOG_READ`: change only its host to the same test branch host.
-6. Put both in a file named `.env.test.local` in the project folder (Jest reads this file; it does not read `.env.local`):
+5. Do the same with your `DATABASE_URL_CATALOG_READ` and `DATABASE_URL_CATALOG_WRITE`: change only their host to the same test branch host.
+6. Put all three in a file named `.env.test.local` in the project folder (Jest reads this file; it does not read `.env.local`):
 
    ```text
    DATABASE_URL_TEST=<your DATABASE_URL_APP with the test branch's pooled host>
    DATABASE_URL_TEST_CATALOG_READ=<your DATABASE_URL_CATALOG_READ with the test branch's pooled host>
+   DATABASE_URL_TEST_CATALOG_WRITE=<your DATABASE_URL_CATALOG_WRITE with the test branch's pooled host>
    ```
 
 7. Run `npm test`.
@@ -208,9 +209,10 @@ The row-level security tests use a real database: a Neon branch called `test`, c
 | Variable | Role | Used by |
 | --- | --- | --- |
 | `DATABASE_URL_TEST` | `forkful_app` | `tests/recipe-rls.test.ts`, `tests/recipe-page.test.ts`, `tests/save-copy.test.ts`, `tests/library.test.ts` |
-| `DATABASE_URL_TEST_CATALOG_READ` | `catalog_reader` | `tests/catalog-search.test.ts`, `tests/recipe-page.test.ts` (need the seed recipes on the test branch) |
+| `DATABASE_URL_TEST_CATALOG_READ` | `catalog_reader` | `tests/catalog-search.test.ts`, `tests/recipe-page.test.ts` (need the seed recipes on the test branch), `tests/curation.test.ts` |
+| `DATABASE_URL_TEST_CATALOG_WRITE` | `catalog_writer` | `tests/curation.test.ts` (with the other two) |
 
-Each test file is skipped when its variable is missing, and refuses to run if its variable has the same host as the real one (`DATABASE_URL_APP` or `DATABASE_URL_CATALOG_READ`), so it can't touch the real data. The database tests create users named `rlstest_…`, `pagetest_…`, `copytest_…`, `libtest_…`, `phototest_…`, `proftest_…`, and `admintest_…` and delete them at the end. `npm test` runs the test files one at a time, because some of them change the shared recipe limit for a moment. The catalog tests only read.
+Each test file is skipped when its variable is missing, and refuses to run if its variable has the same host as the real one (`DATABASE_URL_APP` or `DATABASE_URL_CATALOG_READ`), so it can't touch the real data. The database tests create users named `rlstest_…`, `pagetest_…`, `copytest_…`, `libtest_…`, `phototest_…`, `proftest_…`, `admintest_…`, and `curtest_…` (and catalog recipes whose source starts `forkful-team:curtest-`) and delete them at the end. `npm test` runs the test files one at a time, because some of them change the shared recipe limit for a moment. The catalog tests only read.
 
 ## Deployment
 

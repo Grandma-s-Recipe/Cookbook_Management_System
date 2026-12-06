@@ -1,8 +1,8 @@
 -- Forkful database schema
 -- M1: catalog recipes, accounts, verification/reset tokens, sessions, settings, roles.
 -- M2: user recipes (app.recipe + ingredients, steps, tags) with row-level security.
--- M3: app.recipe_counts() for the admin console.
--- Added later: app.catalog_import in M3.
+-- M3: app.recipe_counts() for the admin console; app.catalog_import and
+--     app.catalog_copy_count() for catalog curation.
 --
 -- Run as the Neon owner role, using the DIRECT (non-pooler) connection string:
 --   psql "$DATABASE_URL_DIRECT" -f db/schema.sql
@@ -355,6 +355,32 @@ CREATE OR REPLACE FUNCTION app.recipe_counts()
   SET search_path = app, pg_temp
   AS $$ SELECT r.owner_id, count(*)::integer FROM app.recipe r GROUP BY r.owner_id $$;
 
+-- ---------------------------------------------------------------------------
+-- Catalog curation (REQ-11.1–11.3, M3; decision 31).
+-- Recipe imports by URL (§4.12, §6.2). Failed ones are listed on the curation
+-- dashboard until an admin dismisses them (REQ-11.1). Written by the web app.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS app.catalog_import (
+  import_id    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  url          text NOT NULL,
+  requested_by uuid REFERENCES app.users (user_id) ON DELETE SET NULL,
+  status       text NOT NULL DEFAULT 'pending'
+               CHECK (status IN ('pending', 'imported', 'failed', 'rejected')),
+  error        text,
+  catalog_id   uuid REFERENCES catalog.recipe (catalog_id) ON DELETE SET NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  dismissed_at timestamptz                      -- hidden from the dashboard once dealt with
+);
+CREATE INDEX IF NOT EXISTS catalog_import_status_idx ON app.catalog_import (status, created_at DESC);
+
+-- How many saved copies a catalog recipe has, across all users (UC-11 A1).
+-- Like app.recipe_counts(), it returns a count only.
+CREATE OR REPLACE FUNCTION app.catalog_copy_count(p_catalog_id uuid)
+  RETURNS integer
+  LANGUAGE sql STABLE SECURITY DEFINER
+  SET search_path = app, pg_temp
+  AS $$ SELECT count(*)::integer FROM app.recipe r WHERE r.source_catalog_id = p_catalog_id $$;
+
 -- ===========================================================================
 -- PRIVILEGES (NFR-18, NFR-13)
 -- ===========================================================================
@@ -386,6 +412,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO forkful_app;
 REVOKE ALL ON FUNCTION app.recipe_counts() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.recipe_counts() TO forkful_app;
+REVOKE ALL ON FUNCTION app.catalog_copy_count(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.catalog_copy_count(uuid) TO forkful_app;
 
 -- The catalog roles get nothing in the app schema: catalog search connects as
 -- catalog_reader, so it can't return a private recipe or saved copy even by

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/session'
 import { isLibraryFull } from '@/lib/db'
 import { createPrivateRecipe } from '@/lib/library'
+import { userPhotoFolder } from '@/lib/photos/rules'
 import { readPhotoForm } from '@/lib/photos/upload'
 import { deletePhotos } from '@/lib/photos/store'
 import { parseRecipeForm, type RecipeFormState } from '@/lib/recipes/form'
@@ -27,7 +28,7 @@ export async function createRecipeAction(_prev: RecipeFormState, form: FormData)
   }
 
   // The photo is stored first; if the recipe then can't be saved, it's deleted again.
-  const photo = await readPhotoForm(form, user.userId)
+  const photo = await readPhotoForm(form, userPhotoFolder(user.userId))
   if ('error' in photo) return { message: photo.error, errors: { photo: photo.error } }
 
   let recipeId: string

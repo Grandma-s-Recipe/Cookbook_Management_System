@@ -294,6 +294,21 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 ---
 
+## 31. 2026-12-05: Catalog curation
+
+- **Choice:**
+  - **Where:** `/admin/catalog` (linked from the admin console), admins only, with the same checks as the console (REQ-9.6).
+  - **Writes go through `catalog_writer`** (BR-7, NFR-18): a new `catalogWriteDb()` in `db.ts`, used only by `src/lib/curation.ts` (and later the import). `DATABASE_URL_CATALOG_WRITE` now has to be set on Vercel too. Reads stay on `catalog_reader`.
+  - **Dashboard** (REQ-11.1): failed imports from a new `app.catalog_import` table (the one in §6.2; the import issue fills it), with the address, error, time, and who asked, until an admin dismisses them; and catalog recipes that need a look: marked failed, flagged with a note, no ingredients or no steps, ingredient lines that weren't split, or a photo without a recorded owner or license (BR-12). A title search finds any catalog recipe, including removed ones.
+  - **Editing** (REQ-11.2): the same `RecipeForm` as user recipes (without "My notes"), plus source site and address, status (Active or Failed), photo owner or license, and a flag note (kept in `catalog.recipe.extra` as `photo_credit` and `flag`). A photo can't be saved without its credit (BR-12). Catalog photos go in Blob under `catalog/`. Saved copies aren't changed; they show "Original updated" (REQ-2.6).
+  - **Two admins at once** (UC-11 A2): the form carries the recipe's `updated_at` as a version; the save only happens if it still matches, otherwise the admin is told to reload and reapply (their typing is kept as a browser draft). Because the Neon HTTP transaction is a fixed list of statements, the update writes a random marker into `extra`, and the ingredient and step changes only run if that marker is there.
+  - **Removing** (REQ-11.3, UC-11 A1, BR-6): a confirmation page says how many saved copies exist (counted by a new `SECURITY DEFINER` function, `app.catalog_copy_count()`, which returns a count only). Removing sets `status = 'removed'`: the recipe leaves search and its page, copies keep working and show "Original no longer available", and it can be restored. Nothing is deleted, so source-site removal requests can be handled the same way.
+  - **Photos:** a replaced catalog photo's files are deleted only when the recipe has no saved copies, since copies point at the same files (decision 28).
+- **Why:** keeps the catalog writable only by the admin's role, reuses the recipe form and its checks, and never touches users' copies.
+- **Trade-offs:** the dashboard checks are computed on each visit (fine at catalog size; an index or stored flag would be needed for tens of thousands of recipes). There's no history of edits (the audit log is in Appendix E).
+
+---
+
 ## If a free plan changes
 
 If a provider lowers its free limits:

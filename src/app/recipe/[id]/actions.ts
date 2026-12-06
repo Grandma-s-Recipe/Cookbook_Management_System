@@ -8,6 +8,7 @@ import { getCatalogRecipe } from '@/lib/catalog'
 import { isLibraryFull } from '@/lib/db'
 import { getOwnRecipe, getSaveCopyStatus, libraryFullMessage, saveCopy, updateOwnRecipe, updateOwnRecipeAndPhoto } from '@/lib/library'
 import { deletePhotos } from '@/lib/photos/store'
+import { userPhotoFolder } from '@/lib/photos/rules'
 import { readPhotoForm } from '@/lib/photos/upload'
 import { inputFromRecipe, parseRecipeForm, type RecipeFormState } from '@/lib/recipes/form'
 import { isUnitSystem, parseScale, scaledVersion } from '@/lib/units'
@@ -66,7 +67,7 @@ export async function updateRecipeAction(_prev: RecipeFormState, form: FormData)
   }
 
   // REQ-3.7, REQ-3.8: a new photo is stored first; whichever photo ends up unused is deleted.
-  const photo = await readPhotoForm(form, user.userId)
+  const photo = await readPhotoForm(form, userPhotoFolder(user.userId))
   if ('error' in photo) return { message: photo.error, errors: { photo: photo.error } }
   const newFiles = photo.uploaded ? [photo.uploaded.url, photo.uploaded.thumbUrl] : []
 

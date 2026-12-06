@@ -57,10 +57,13 @@ export function checkPhotoFile(size: number, firstBytes: Uint8Array): { kind: 'j
   return { kind }
 }
 
-/** Where the user's photos are kept in Vercel Blob; catalog photos are under "catalog/". */
+/** Where the user's photos are kept in Vercel Blob. */
 export function userPhotoFolder(userId: string): string {
   return `recipes/${userId}/`
 }
+
+/** Where catalog photos are kept (added by an admin, REQ-11.2, BR-12). */
+export const CATALOG_PHOTO_FOLDER = 'catalog/'
 
 /**
  * True when a stored photo URL is one of this user's own uploads, so it may be

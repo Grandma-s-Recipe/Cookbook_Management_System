@@ -100,9 +100,24 @@ type Props = {
   photo?: RecipePhoto | null
   /** Shown under the current photo, e.g. that a saved copy shows the catalog's photo. */
   photoNote?: string
+  /** False for catalog recipes, which have no "My notes" (curation, REQ-11.2). */
+  showNotes?: boolean
+  /** More fields, shown before the buttons and sent with the form (e.g. the catalog's source). */
+  extraFields?: ReactNode
 }
 
-export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel, recipeId, photo = null, photoNote }: Props) {
+export function RecipeForm({
+  action,
+  initial,
+  draftKey,
+  cancelHref,
+  submitLabel,
+  recipeId,
+  photo = null,
+  photoNote,
+  showNotes = true,
+  extraFields,
+}: Props) {
   const [state, dispatch, pending] = useActionState<RecipeFormState, FormData>(action, {})
 
   const [fields, setFields] = useState<Fields>(() => ({
@@ -358,9 +373,15 @@ export function RecipeForm({ action, initial, draftKey, cancelHref, submitLabel,
       <p className="hint" id="tags-hint">Separate tags with commas, like: dinner, quick, family</p>
       {errorText('tags')}
 
-      <label htmlFor="notes">My notes</label>
-      <textarea id="notes" name={FIELD.notes} value={fields.notes} onChange={setField('notes')} rows={4} maxLength={LIMITS.notes} {...invalid('notes')} />
-      {errorText('notes')}
+      {showNotes && (
+        <>
+          <label htmlFor="notes">My notes</label>
+          <textarea id="notes" name={FIELD.notes} value={fields.notes} onChange={setField('notes')} rows={4} maxLength={LIMITS.notes} {...invalid('notes')} />
+          {errorText('notes')}
+        </>
+      )}
+
+      {extraFields}
 
       <div className="actions">
         <button type="submit" disabled={pending || photoBusy}>{pending ? 'Saving…' : submitLabel}</button>

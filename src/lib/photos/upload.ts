@@ -13,10 +13,11 @@ const SAVED_NOTHING = 'Nothing was saved yet.'
 
 /**
  * The photo change the form asks for. A new photo is checked by its content
- * (NFR-16), turned into the stored WebP versions, and uploaded; `uploaded` is
- * then set, so the caller can delete it again if saving the recipe fails.
+ * (NFR-16), turned into the stored WebP versions, and uploaded to `folder`
+ * (userPhotoFolder(userId), or CATALOG_PHOTO_FOLDER); `uploaded` is then set, so
+ * the caller can delete it again if saving the recipe fails.
  */
-export async function readPhotoForm(form: FormData, userId: string): Promise<PhotoFormResult> {
+export async function readPhotoForm(form: FormData, folder: string): Promise<PhotoFormResult> {
   const action = form.get(PHOTO_FIELD.action)
   if (!isPhotoAction(action) || action === 'keep') return { change: { action: 'keep' }, uploaded: null }
   if (action === 'remove') return { change: { action: 'remove' }, uploaded: null }
@@ -43,7 +44,7 @@ export async function readPhotoForm(form: FormData, userId: string): Promise<Pho
   }
 
   try {
-    const uploaded = await uploadPhoto(userId, versions)
+    const uploaded = await uploadPhoto(folder, versions)
     return { change: { action: 'replace', photo: uploaded }, uploaded }
   } catch (err) {
     console.error('Storing a photo failed:', err)

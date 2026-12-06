@@ -4,16 +4,17 @@
 
 import { randomUUID } from 'node:crypto'
 import { del, list, put } from '@vercel/blob'
-import { userPhotoFolder, type RecipePhoto } from '@/lib/photos/rules'
+import type { RecipePhoto } from '@/lib/photos/rules'
 
 const YEAR_SECONDS = 365 * 24 * 60 * 60
 
 /**
- * Store a photo's two versions under the user's folder, with names nobody can
- * guess. If either upload fails, neither is kept, and the error is thrown.
+ * Store a photo's two versions in `folder` (userPhotoFolder(userId), or
+ * CATALOG_PHOTO_FOLDER), with names nobody can guess. If either upload fails,
+ * neither is kept, and the error is thrown.
  */
-export async function uploadPhoto(userId: string, versions: { display: Buffer; thumb: Buffer }): Promise<RecipePhoto> {
-  const base = `${userPhotoFolder(userId)}${randomUUID()}`
+export async function uploadPhoto(folder: string, versions: { display: Buffer; thumb: Buffer }): Promise<RecipePhoto> {
+  const base = `${folder}${randomUUID()}`
   const options = {
     access: 'public' as const,
     contentType: 'image/webp',

@@ -4,8 +4,9 @@
 //   catalogDb() -> catalog_reader: can only READ the public catalog
 //   appDb()     -> forkful_app:    reads and writes the app schema (users, sessions, settings, recipes)
 //
-// The catalog_writer role is NOT used by the web app. Only the seed script,
-// recipe import, and curation connect with it (DATABASE_URL_CATALOG_WRITE).
+// A third, catalogWriteDb() -> catalog_writer, changes the catalog. Only the seed
+// script and the admin's curation and recipe import use it (BR-7, NFR-18); no
+// page a home cook can reach ever connects with it (DATABASE_URL_CATALOG_WRITE).
 //
 // Usage (server code only — pages, route handlers, server actions):
 //   const rows = await catalogDb()`select title from catalog.recipe where catalog_id = ${id}`
@@ -38,11 +39,21 @@ function connect(envName: string): Sql {
 // not the whole build.
 let catalog: Sql | undefined
 let app: Sql | undefined
+let catalogWrite: Sql | undefined
 
 /** Read-only access to the public catalog. */
 export function catalogDb(): Sql {
   catalog ??= connect('DATABASE_URL_CATALOG_READ')
   return catalog
+}
+
+/**
+ * Write access to the catalog (BR-7, NFR-18). For admin-only code: curation
+ * (src/lib/curation.ts) and recipe import. Check the admin role before using it.
+ */
+export function catalogWriteDb(): Sql {
+  catalogWrite ??= connect('DATABASE_URL_CATALOG_WRITE')
+  return catalogWrite
 }
 
 /** Read/write access to the app schema. */
