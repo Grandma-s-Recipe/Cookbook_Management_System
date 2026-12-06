@@ -12,7 +12,7 @@ const MAX_PAGE_BYTES = 3 * 1024 * 1024
 const MAX_ROBOTS_BYTES = 512 * 1024
 const MAX_REDIRECTS = 4
 
-export const USER_AGENT = `${IMPORT_USER_AGENT}/1.0 (Forkful recipe import, one page at a time; +https://forkful-nine.vercel.app/help)`
+export const USER_AGENT = `${IMPORT_USER_AGENT}/1.0 (Forkful recipe import, one page at a time; +https://forkful-recipe-manager.vercel.app/help)`
 
 /** A problem with the page or its site; the message is shown to the admin and recorded. */
 export class ImportProblem extends Error {
