@@ -7,7 +7,7 @@
 // mode shares this component's amounts, so the same servings and units show in both.
 
 import Link from 'next/link'
-import { useActionState, useId, useReducer, useState } from 'react'
+import { useActionState, useEffect, useId, useReducer, useRef, useState } from 'react'
 import { CookingMode } from '@/components/CookingMode'
 import { keepScaledAction, type KeepScaledState } from '@/app/recipe/[id]/actions'
 import { canResume, cookingReducer, exitMessage, notCooking } from '@/lib/cooking'
@@ -52,6 +52,15 @@ export function ScaledRecipe({ recipe, initialSystem, keep }: Props) {
   const stepCount = shown.steps.length
   const ended = exitMessage(cooking)
 
+  // When cooking mode closes, its dialog is gone, so put keyboard focus back on the
+  // Cooking Mode button rather than leaving it at the top of the page.
+  const cookingButton = useRef<HTMLButtonElement>(null)
+  const wasCooking = useRef(false)
+  useEffect(() => {
+    if (wasCooking.current && !cooking.active) cookingButton.current?.focus()
+    wasCooking.current = cooking.active
+  }, [cooking.active])
+
   function chooseServings(text: string) {
     setServingsText(text)
     const choice = parseScale(text, base)
@@ -86,7 +95,7 @@ export function ScaledRecipe({ recipe, initialSystem, keep }: Props) {
     <>
       {/* REQ-13.1 and REQ-13.7 */}
       <div className="cooking-toolbar">
-        <button type="button" onClick={() => dispatch({ type: 'start', count: stepCount })} disabled={stepCount === 0}>
+        <button ref={cookingButton} type="button" onClick={() => dispatch({ type: 'start', count: stepCount })} disabled={stepCount === 0}>
           Cooking Mode
         </button>
         <button type="button" className="secondary" onClick={() => window.print()}>

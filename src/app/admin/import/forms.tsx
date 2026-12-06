@@ -2,13 +2,16 @@
 // Import by URL forms (UC-12): the address form and the "add to catalog" form.
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useRef } from 'react'
+import { useFocusFirstError } from '@/components/useFocusFirstError'
 import { confirmImportAction, startImportAction, type ConfirmFormState, type ImportFormState } from './actions'
 
 export function ImportForm() {
   const [state, action, pending] = useActionState<ImportFormState, FormData>(startImportAction, {})
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form form-small" noValidate>
+    <form ref={formRef} action={action} className="form form-small" noValidate>
       <label htmlFor="import-url">Recipe page address</label>
       <input
         id="import-url"
@@ -24,7 +27,7 @@ export function ImportForm() {
         The page must have schema.org Recipe markup (most recipe sites do). Its robots.txt is checked first, and it’s read once.
       </p>
       {state.error && (
-        <p id="import-url-error" className="field-error" role="alert">
+        <p id="import-url-error" className="field-error">
           {state.error}
         </p>
       )}

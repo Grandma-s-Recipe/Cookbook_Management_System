@@ -184,7 +184,7 @@ function Results({ query, search }: { query: CatalogQuery; search: CatalogSearch
       )
     }
     if (!hasFilters(query)) {
-      return <p>The catalog is empty. An admin needs to load the starting recipes (npm run db:seed).</p>
+      return <p>The catalog has no recipes yet. Please check back soon.</p>
     }
     return <NoResults query={query} />
   }

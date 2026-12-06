@@ -4,7 +4,8 @@
 // and shows whatever error or message comes back (NFR-19: every action gives feedback).
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useRef } from 'react'
+import { describedBy, useFocusFirstError } from '@/components/useFocusFirstError'
 import {
   forgotPasswordAction,
   loginAction,
@@ -20,7 +21,7 @@ const initial: FormState = {}
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="field-error" role="alert">
+    <p id={id} className="field-error">
       {message}
     </p>
   )
@@ -46,31 +47,34 @@ function Status({ state }: { state: FormState }) {
 export function SignupForm() {
   const [state, action, pending] = useActionState(signupAction, initial)
   const f = state.fieldErrors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form" noValidate>
+    <form ref={formRef} action={action} className="form" noValidate>
+      <p className="hint">All fields are required.</p>
       <label htmlFor="username">Username</label>
       <input id="username" name="username" autoComplete="username" required
-        defaultValue={state.values?.username} aria-invalid={!!f.username} aria-describedby="username-error" />
+        defaultValue={state.values?.username} aria-invalid={!!f.username} aria-describedby={describedBy(f.username && 'username-error')} />
       <FieldError id="username-error" message={f.username} />
 
       <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" autoComplete="email" required
-        defaultValue={state.values?.email} aria-invalid={!!f.email} aria-describedby="email-error" />
+        defaultValue={state.values?.email} aria-invalid={!!f.email} aria-describedby={describedBy(f.email && 'email-error')} />
       <FieldError id="email-error" message={f.email} />
 
       <label htmlFor="password">Password</label>
       <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8}
-        aria-invalid={!!f.password} aria-describedby="password-hint password-error" />
+        aria-invalid={!!f.password} aria-describedby={describedBy('password-hint', f.password && 'password-error')} />
       <p id="password-hint" className="hint">At least 8 characters.</p>
       <FieldError id="password-error" message={f.password} />
 
       <label htmlFor="confirm">Confirm password</label>
       <input id="confirm" name="confirm" type="password" autoComplete="new-password" required
-        aria-invalid={!!f.confirm} aria-describedby="confirm-error" />
+        aria-invalid={!!f.confirm} aria-describedby={describedBy(f.confirm && 'confirm-error')} />
       <FieldError id="confirm-error" message={f.confirm} />
 
       <label className="checkbox">
-        <input name="age" type="checkbox" aria-invalid={!!f.age} aria-describedby="age-error" />
+        <input name="age" type="checkbox" aria-invalid={!!f.age} aria-describedby={describedBy(f.age && 'age-error')} />
         I am 13 years old or older.
       </label>
       <FieldError id="age-error" message={f.age} />
@@ -149,8 +153,10 @@ export function ForgotPasswordForm() {
 export function ResetPasswordForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetPasswordAction, initial)
   const f = state.fieldErrors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form">
+    <form ref={formRef} action={action} className="form">
       <Status state={state} />
       {state.error && (
         <p className="hint">
@@ -161,12 +167,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
       <label htmlFor="password">New password</label>
       <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8}
-        aria-describedby="password-hint" />
+        aria-invalid={!!f.password} aria-describedby={describedBy('password-hint', f.password && 'password-error')} />
       <p id="password-hint" className="hint">At least 8 characters.</p>
+      <FieldError id="password-error" message={f.password} />
 
       <label htmlFor="confirm">Confirm new password</label>
       <input id="confirm" name="confirm" type="password" autoComplete="new-password" required
-        aria-invalid={!!f.confirm} aria-describedby="confirm-error" />
+        aria-invalid={!!f.confirm} aria-describedby={describedBy(f.confirm && 'confirm-error')} />
       <FieldError id="confirm-error" message={f.confirm} />
 
       <button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save new password'}</button>

@@ -1,7 +1,8 @@
 'use client'
 // The admin settings form (NFR-29). The rest of the console is plain forms.
 
-import { useActionState } from 'react'
+import { useActionState, useRef } from 'react'
+import { useFocusFirstError } from '@/components/useFocusFirstError'
 import type { UsageSettings } from '@/lib/admin'
 import { saveSettingsAction, type SettingsFormState } from './actions'
 
@@ -16,8 +17,10 @@ const FIELDS: { name: keyof UsageSettings; label: string; hint: string }[] = [
 export function SettingsForm({ current }: { current: UsageSettings }) {
   const [state, action, pending] = useActionState(saveSettingsAction, initial)
   const e = state.errors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form form-small" noValidate aria-labelledby="settings-heading">
+    <form ref={formRef} action={action} className="form form-small" noValidate aria-labelledby="settings-heading">
       <h2 id="settings-heading">Usage limits</h2>
       <p className="hint">Changes apply straight away, with no redeploy (NFR-29).</p>
       {e.form && (
@@ -41,7 +44,7 @@ export function SettingsForm({ current }: { current: UsageSettings }) {
             {f.hint}
           </p>
           {e[f.name] && (
-            <p id={`setting-${f.name}-error`} className="field-error" role="alert">
+            <p id={`setting-${f.name}-error`} className="field-error">
               {e[f.name]}
             </p>
           )}

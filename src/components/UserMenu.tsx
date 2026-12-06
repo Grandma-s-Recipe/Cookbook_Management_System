@@ -3,10 +3,21 @@
 
 import Link from 'next/link'
 import { logoutAction } from '@/app/(auth)/actions'
-import { getCurrentUser } from '@/lib/auth/session'
+import { getCurrentUser, type CurrentUser } from '@/lib/auth/session'
 
 export async function UserMenu() {
-  const user = await getCurrentUser()
+  let user: CurrentUser | null
+  try {
+    user = await getCurrentUser()
+  } catch (err) {
+    // Don't take the whole layout down with it; the page below explains the problem (NFR-24).
+    console.error('Checking the login failed:', err)
+    return (
+      <div className="user-menu">
+        <span className="signed-in">Login status unavailable right now</span>
+      </div>
+    )
+  }
   if (!user) {
     return (
       <div className="user-menu">

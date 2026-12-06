@@ -44,6 +44,21 @@ export function ScanRecipe({ action, draftKey }: Props) {
     timer: null,
   })
 
+  // Each stage replaces what's on screen, so focus goes to the new stage's main message
+  // (not on the first visit). Screen-reader and keyboard users then start from there.
+  const stageEl = useRef<HTMLElement | null>(null)
+  const firstStage = useRef(true)
+  const stageTarget = (el: HTMLElement | null) => {
+    stageEl.current = el
+  }
+  useEffect(() => {
+    if (firstStage.current) {
+      firstStage.current = false
+      return
+    }
+    stageEl.current?.focus()
+  }, [phase.name])
+
   // REQ-4.10: let go of the scan's images when they're replaced or the page is left.
   useEffect(() => () => images.forEach((url) => URL.revokeObjectURL(url)), [images])
   // Stop a running scan if the page is left.
@@ -172,6 +187,7 @@ export function ScanRecipe({ action, draftKey }: Props) {
       <div className="scan-choose">
         <label htmlFor={`${id}-file`}>Choose a scan or photo of a printed recipe</label>
         <input
+          ref={stageTarget}
           id={`${id}-file`}
           type="file"
           accept={SCAN_ACCEPT}
@@ -200,9 +216,9 @@ export function ScanRecipe({ action, draftKey }: Props) {
     return (
       <div className="scan-layout">
         {scanColumn}
-        <div className="scan-status" role="status" aria-live="polite">
+        <div className="scan-status" role="status" aria-live="polite" ref={stageTarget} tabIndex={-1}>
           <p>{progressText(p)}</p>
-          <progress max={1} value={p?.stage === 'reading' ? p.progress : undefined} />
+          <progress max={1} value={p?.stage === 'reading' ? p.progress : undefined} aria-label="Progress reading the scan" />
           <p className="hint">This usually takes under 15 seconds.</p>
           <button type="button" className="secondary" onClick={() => jobRef.current.cancel?.('cancelled')}>
             Cancel
@@ -218,7 +234,7 @@ export function ScanRecipe({ action, draftKey }: Props) {
       <div className="scan-layout">
         {scanColumn}
         <div>
-          <p className="notice notice-error" role="alert">
+          <p className="notice notice-error" role="alert" ref={stageTarget} tabIndex={-1}>
             {phase.message}
           </p>
           <div className="scan-buttons">
@@ -244,7 +260,7 @@ export function ScanRecipe({ action, draftKey }: Props) {
       <div className="scan-review">
         {reviewing ? (
           <>
-            <p className="notice" role="status">
+            <p className="notice" role="status" ref={stageTarget} tabIndex={-1}>
               Check every field against your scan before saving: scanning can misread fractions and units.
               {phase.unsplit > 0 &&
                 ` ${phase.unsplit} ingredient ${phase.unsplit === 1 ? 'line' : 'lines'} couldn’t be split into amount, unit, and name, so ${phase.unsplit === 1 ? 'it’s' : 'they’re'} in the Name box as written.`}
@@ -265,7 +281,9 @@ export function ScanRecipe({ action, draftKey }: Props) {
             </details>
           </>
         ) : (
-          <p className="hint">Type the recipe in, using your scan for reference.</p>
+          <p className="hint" ref={stageTarget} tabIndex={-1}>
+            Type the recipe in, using your scan for reference.
+          </p>
         )}
         <RecipeForm
           key={reviewing ? `scan-${formKey}` : 'manual'}

@@ -14,7 +14,7 @@ import {
   type FieldErrors,
 } from '@/lib/accounts'
 import { endSession, startSession } from '@/lib/auth/session'
-import { safeNextPath } from '@/lib/auth/validation'
+import { safeNextPath, validatePassword } from '@/lib/auth/validation'
 
 export type FormState = {
   error?: string
@@ -104,6 +104,8 @@ export async function resetPasswordAction(_prev: FormState, form: FormData): Pro
   if (password !== text(form, 'confirm')) {
     return { fieldErrors: { confirm: 'The passwords don’t match. Both password fields must be the same. Type them again.' } }
   }
+  const tooWeak = validatePassword(password)
+  if (tooWeak) return { fieldErrors: { password: tooWeak } }
   const result = await resetPassword(text(form, 'token'), password)
   if (!result.ok) return { error: result.error }
   redirect('/login?reset=1')

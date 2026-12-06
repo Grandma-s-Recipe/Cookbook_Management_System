@@ -145,6 +145,22 @@ export function RecipeForm({
   const added = useRef(0) // only used in click handlers
   const newKey = () => `added-${added.current++}`
 
+  // Keyboard users keep their place: after adding, removing, or moving a row (or answering the
+  // draft offer), the button they used may be gone or moved, so focus goes to a sensible field
+  // instead of the top of the page. Handlers set the id; this moves focus once React has drawn it.
+  const focusAfter = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusAfter.current) return
+    document.getElementById(focusAfter.current)?.focus()
+    focusAfter.current = null
+  })
+
+  /** Before a row moves to `to`: focus its button for the same direction afterwards, or the other one at an end. */
+  function moveRow(kind: 'ing' | 'step', key: string, to: number, length: number, up: boolean) {
+    const towards = up ? (to > 0 ? 'up' : 'down') : to < length - 1 ? 'down' : 'up'
+    focusAfter.current = `${kind}-${key}-${towards}`
+  }
+
   // NFR-9: offer back changes kept from an earlier visit. Read once, in the browser;
   // shown only after the page has loaded, so the server and browser HTML match.
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false)
@@ -159,11 +175,13 @@ export function RecipeForm({
     setIngredients(stored.ingredients.map((row, i) => ({ ...row, key: `restored-${i}` })))
     setSteps(stored.steps.map((text, i) => ({ key: `restored-${i}`, text })))
     setOfferClosed(true)
+    focusAfter.current = 'title'
   }
 
   function discardDraft() {
     removeDraft(draftKey)
     setOfferClosed(true)
+    focusAfter.current = 'title'
   }
 
   // Keep unsaved changes in this browser while typing (and again after a failed save).
@@ -320,16 +338,33 @@ export function RecipeForm({
                 </div>
                 {errorText(rowError)}
                 <RowButtons
+                  idPrefix={`ing-${row.key}`}
                   label={`ingredient ${n}`}
-                  onUp={i > 0 ? () => setIngredients((l) => move(l, i, i - 1)) : undefined}
-                  onDown={i < ingredients.length - 1 ? () => setIngredients((l) => move(l, i, i + 1)) : undefined}
-                  onRemove={ingredients.length > 1 ? () => setIngredients((l) => l.filter((_, j) => j !== i)) : undefined}
+                  onUp={i > 0 ? () => {
+                    moveRow('ing', row.key, i - 1, ingredients.length, true)
+                    setIngredients((l) => move(l, i, i - 1))
+                  } : undefined}
+                  onDown={i < ingredients.length - 1 ? () => {
+                    moveRow('ing', row.key, i + 1, ingredients.length, false)
+                    setIngredients((l) => move(l, i, i + 1))
+                  } : undefined}
+                  onRemove={ingredients.length > 1 ? () => {
+                    focusAfter.current = `ing-${Math.min(i, ingredients.length - 2)}-name`
+                    setIngredients((l) => l.filter((_, j) => j !== i))
+                  } : undefined}
                 />
               </li>
             )
           })}
         </ol>
-        <button type="button" className="secondary" onClick={() => setIngredients((l) => [...l, { ...EMPTY_INGREDIENT, key: newKey() }])}>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            focusAfter.current = `ing-${ingredients.length}-quantity`
+            setIngredients((l) => [...l, { ...EMPTY_INGREDIENT, key: newKey() }])
+          }}
+        >
           Add ingredient
         </button>
       </fieldset>
@@ -354,16 +389,33 @@ export function RecipeForm({
                 />
                 {errorText(`step-${i}`)}
                 <RowButtons
+                  idPrefix={`step-${step.key}`}
                   label={`step ${n}`}
-                  onUp={i > 0 ? () => setSteps((l) => move(l, i, i - 1)) : undefined}
-                  onDown={i < steps.length - 1 ? () => setSteps((l) => move(l, i, i + 1)) : undefined}
-                  onRemove={steps.length > 1 ? () => setSteps((l) => l.filter((_, j) => j !== i)) : undefined}
+                  onUp={i > 0 ? () => {
+                    moveRow('step', step.key, i - 1, steps.length, true)
+                    setSteps((l) => move(l, i, i - 1))
+                  } : undefined}
+                  onDown={i < steps.length - 1 ? () => {
+                    moveRow('step', step.key, i + 1, steps.length, false)
+                    setSteps((l) => move(l, i, i + 1))
+                  } : undefined}
+                  onRemove={steps.length > 1 ? () => {
+                    focusAfter.current = `step-${Math.min(i, steps.length - 2)}-text`
+                    setSteps((l) => l.filter((_, j) => j !== i))
+                  } : undefined}
                 />
               </li>
             )
           })}
         </ol>
-        <button type="button" className="secondary" onClick={() => setSteps((l) => [...l, { key: newKey(), text: '' }])}>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            focusAfter.current = `step-${steps.length}-text`
+            setSteps((l) => [...l, { key: newKey(), text: '' }])
+          }}
+        >
           Add step
         </button>
       </fieldset>
@@ -392,12 +444,14 @@ export function RecipeForm({
   )
 }
 
-function RowButtons({ label, onUp, onDown, onRemove }: { label: string; onUp?: () => void; onDown?: () => void; onRemove?: () => void }) {
+type RowButtonsProps = { idPrefix: string; label: string; onUp?: () => void; onDown?: () => void; onRemove?: () => void }
+
+function RowButtons({ idPrefix, label, onUp, onDown, onRemove }: RowButtonsProps) {
   return (
     <div className="row-buttons">
-      <button type="button" className="link-button" onClick={onUp} disabled={!onUp} aria-label={`Move ${label} up`}>↑ Up</button>
-      <button type="button" className="link-button" onClick={onDown} disabled={!onDown} aria-label={`Move ${label} down`}>↓ Down</button>
-      <button type="button" className="link-button" onClick={onRemove} disabled={!onRemove} aria-label={`Remove ${label}`}>Remove</button>
+      <button type="button" id={`${idPrefix}-up`} className="link-button" onClick={onUp} disabled={!onUp} aria-label={`Move ${label} up`}>↑ Up</button>
+      <button type="button" id={`${idPrefix}-down`} className="link-button" onClick={onDown} disabled={!onDown} aria-label={`Move ${label} down`}>↓ Down</button>
+      <button type="button" id={`${idPrefix}-remove`} className="link-button" onClick={onRemove} disabled={!onRemove} aria-label={`Remove ${label}`}>Remove</button>
     </div>
   )
 }

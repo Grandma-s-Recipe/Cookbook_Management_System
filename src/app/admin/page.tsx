@@ -170,7 +170,8 @@ async function AdminContent({ searchParams }: { searchParams: SearchParams }) {
           {search ? ` matching “${search}”` : ''}
           {list.more ? ' (only the newest are shown; search to find others)' : ''}.
         </p>
-        <div className="table-scroll">
+        {/* Scrolls sideways on narrow screens; focusable so keyboard users can scroll it too. */}
+        <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="accounts-heading">
           <table className="admin-table">
             <thead>
               <tr>

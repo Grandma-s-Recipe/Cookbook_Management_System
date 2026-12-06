@@ -7,7 +7,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { cache, Suspense } from 'react'
 import { RecipeDetail, type OriginalStatus } from '@/components/RecipeDetail'
 import type { KeepOption } from '@/components/ScaledRecipe'
 import { getCurrentUser } from '@/lib/auth/session'
@@ -18,10 +18,30 @@ import { toRecipeContent, type RecipeView } from '@/lib/recipes/view'
 import type { UnitSystem } from '@/lib/units'
 import { SaveCopy } from './SaveCopy'
 
-export const metadata: Metadata = { title: 'Recipe' }
-
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
+
+// The tab title and the page both need the recipe: cache() makes it one lookup per request.
+const findCatalogRecipe = cache(getCatalogRecipe)
+const findOwnRecipe = cache(getOwnRecipe)
+
+/**
+ * The browser tab shows the recipe's title. A private recipe's title is only looked up for its
+ * owner, so anyone else's tab says "Recipe not found", the same as the page (REQ-3.2, NFR-17).
+ */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params
+  try {
+    let recipe = await findCatalogRecipe(id)
+    if (!recipe) {
+      const user = await getCurrentUser()
+      recipe = user ? await findOwnRecipe(user.userId, id) : null
+    }
+    return { title: recipe ? recipe.title : 'Recipe not found' }
+  } catch {
+    return { title: 'Recipe' } // the page itself explains what went wrong
+  }
+}
 
 export default function RecipePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
@@ -38,10 +58,10 @@ async function RecipeContent({ params, searchParams }: { params: Params; searchP
   let userId: string | null
   let unitSystem: UnitSystem = 'original' // REQ-1.15: logged-in users start from their preference (REQ-7.8)
   try {
-    const [fromCatalog, user] = await Promise.all([getCatalogRecipe(id), getCurrentUser()])
+    const [fromCatalog, user] = await Promise.all([findCatalogRecipe(id), getCurrentUser()])
     userId = user?.userId ?? null
     if (user) unitSystem = user.unitPreference
-    recipe = fromCatalog ?? (userId ? await getOwnRecipe(userId, id) : null)
+    recipe = fromCatalog ?? (userId ? await findOwnRecipe(userId, id) : null)
   } catch (err) {
     console.error('Recipe page failed:', err)
     // NFR-24: problem, cause, action, and a retry.
@@ -120,7 +140,7 @@ async function RecipeContent({ params, searchParams }: { params: Params; searchP
  */
 async function checkOriginal(copyOf: { catalogId: string; sourceHash: string }): Promise<OriginalStatus | null> {
   try {
-    const now = await getCatalogRecipe(copyOf.catalogId)
+    const now = await findCatalogRecipe(copyOf.catalogId)
     const status = originalStatus(copyOf, now && { ...toRecipeContent(now), status: 'active' })
     return { status, catalogId: copyOf.catalogId }
   } catch (err) {

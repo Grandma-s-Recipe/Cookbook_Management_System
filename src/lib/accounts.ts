@@ -66,7 +66,7 @@ export async function registerAccount(input: {
     errors.username = 'That username is already taken. Each username can belong to only one account. Choose a different one.'
   }
   if (taken.some((r) => r.email_taken)) {
-    errors.email = 'An account with that email already exists. Each email can have only one account (BR-5). Log in, or reset your password.'
+    errors.email = 'An account with that email already exists. Each email can have only one account. Log in, or reset your password.'
   }
   if (Object.keys(errors).length) return { ok: false, errors }
 
@@ -409,7 +409,7 @@ export async function requestEmailChange(
   const taken = await appDb()`
     select 1 from app.users where lower(email) = ${normalizeEmail(email)} and user_id <> ${userId}`
   if (taken.length) {
-    return { ok: false, errors: { email: 'An account with that email already exists. Each email can have only one account (BR-5). Use a different one.' } }
+    return { ok: false, errors: { email: 'An account with that email already exists. Each email can have only one account. Use a different one.' } }
   }
 
   const token = await startEmailChange(userId, email)

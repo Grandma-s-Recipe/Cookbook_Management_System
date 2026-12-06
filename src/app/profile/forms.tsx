@@ -3,7 +3,8 @@
 // and shows what comes back (NFR-19). Changes need the current password (UC-7 A1).
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useRef } from 'react'
+import { describedBy, useFocusFirstError } from '@/components/useFocusFirstError'
 import {
   changeEmailAction,
   changePasswordAction,
@@ -18,7 +19,7 @@ const initial: ProfileFormState = {}
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="field-error" role="alert">
+    <p id={id} className="field-error">
       {message}
     </p>
   )
@@ -45,7 +46,7 @@ function CurrentPassword({ id, error }: { id: string; error?: string }) {
         autoComplete="current-password"
         required
         aria-invalid={!!error}
-        aria-describedby={`${id}-error`}
+        aria-describedby={describedBy(error && `${id}-error`)}
       />
       <FieldError id={`${id}-error`} message={error} />
     </>
@@ -55,8 +56,10 @@ function CurrentPassword({ id, error }: { id: string; error?: string }) {
 export function UsernameForm({ username }: { username: string }) {
   const [state, action, pending] = useActionState(changeUsernameAction, initial)
   const e = state.errors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form form-small" noValidate aria-labelledby="username-heading">
+    <form ref={formRef} action={action} className="form form-small" noValidate aria-labelledby="username-heading">
       <h2 id="username-heading">Username</h2>
       <FormError state={state} />
       <label htmlFor="new-username">New username</label>
@@ -67,7 +70,7 @@ export function UsernameForm({ username }: { username: string }) {
         required
         defaultValue={state.values?.username ?? username}
         aria-invalid={!!e.username}
-        aria-describedby="new-username-hint new-username-error"
+        aria-describedby={describedBy('new-username-hint', e.username && 'new-username-error')}
       />
       <p id="new-username-hint" className="hint">3–30 letters, numbers, dots, dashes, or underscores.</p>
       <FieldError id="new-username-error" message={e.username} />
@@ -80,8 +83,10 @@ export function UsernameForm({ username }: { username: string }) {
 export function EmailForm() {
   const [state, action, pending] = useActionState(changeEmailAction, initial)
   const e = state.errors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form form-small" noValidate aria-labelledby="email-heading">
+    <form ref={formRef} action={action} className="form form-small" noValidate aria-labelledby="email-heading">
       <h2 id="email-heading">Email</h2>
       <FormError state={state} />
       <label htmlFor="new-email">New email address</label>
@@ -93,7 +98,7 @@ export function EmailForm() {
         required
         defaultValue={state.values?.email}
         aria-invalid={!!e.email}
-        aria-describedby="new-email-hint new-email-error"
+        aria-describedby={describedBy('new-email-hint', e.email && 'new-email-error')}
       />
       <p id="new-email-hint" className="hint">
         We’ll email a link to the new address. Your current email stays until you use it (within 24 hours).
@@ -108,8 +113,10 @@ export function EmailForm() {
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changePasswordAction, initial)
   const e = state.errors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form form-small" noValidate aria-labelledby="password-heading">
+    <form ref={formRef} action={action} className="form form-small" noValidate aria-labelledby="password-heading">
       <h2 id="password-heading">Password</h2>
       <FormError state={state} />
       <CurrentPassword id="password-current" error={e.current} />
@@ -122,7 +129,7 @@ export function PasswordForm() {
         required
         minLength={8}
         aria-invalid={!!e.password}
-        aria-describedby="new-password-hint new-password-error"
+        aria-describedby={describedBy('new-password-hint', e.password && 'new-password-error')}
       />
       <p id="new-password-hint" className="hint">At least 8 characters. Other browsers logged in to your account will be logged out.</p>
       <FieldError id="new-password-error" message={e.password} />
@@ -134,7 +141,7 @@ export function PasswordForm() {
         autoComplete="new-password"
         required
         aria-invalid={!!e.confirm}
-        aria-describedby="new-confirm-error"
+        aria-describedby={describedBy(e.confirm && 'new-confirm-error')}
       />
       <FieldError id="new-confirm-error" message={e.confirm} />
       <button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Change password'}</button>
@@ -145,8 +152,10 @@ export function PasswordForm() {
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState(deleteAccountAction, initial)
   const e = state.errors ?? {}
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstError(formRef, state)
   return (
-    <form action={action} className="form form-small" noValidate>
+    <form ref={formRef} action={action} className="form form-small" noValidate>
       <FormError state={state} />
       <label className="checkbox">
         <input name="understand" type="checkbox" required />

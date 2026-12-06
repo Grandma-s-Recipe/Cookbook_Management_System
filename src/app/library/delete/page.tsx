@@ -38,12 +38,15 @@ async function DeleteContent({ searchParams }: { searchParams: SearchParams }) {
   } catch (err) {
     console.error('Loading recipes to delete failed:', err)
     return (
-      <div className="notice notice-error" role="alert">
-        <p>The recipes couldn’t be loaded. The recipe database didn’t respond. Nothing was deleted.</p>
-        <p>
-          <Link href="/library">Go back to your Library</Link> and try again in a moment.
-        </p>
-      </div>
+      <>
+        <h1>Delete recipes</h1>
+        <div className="notice notice-error" role="alert">
+          <p>The recipes couldn’t be loaded. The recipe database didn’t respond. Nothing was deleted.</p>
+          <p>
+            <Link href="/library">Go back to your Library</Link> and try again in a moment.
+          </p>
+        </div>
+      </>
     )
   }
 

@@ -23,6 +23,7 @@ export function PhotoField({ current, note, error, onChange, onBusy }: Props) {
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const sendRef = useRef<HTMLInputElement>(null) // the hidden field that's sent; only used in handlers
+  const pickRef = useRef<HTMLInputElement>(null) // the visible file picker; only used in handlers
 
   // Release the preview's memory when it's replaced or the form goes away.
   useEffect(() => () => {
@@ -42,6 +43,13 @@ export function PhotoField({ current, note, error, onChange, onBusy }: Props) {
     setAction(next)
     setPreview(url)
     onChange(next !== 'keep')
+  }
+
+  /** Keep or remove: the button disappears afterwards, so keyboard focus goes to the file picker. */
+  function undo(next: 'keep' | 'remove') {
+    choose(next, null, null)
+    setProblem(null)
+    pickRef.current?.focus()
   }
 
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
@@ -88,6 +96,7 @@ export function PhotoField({ current, note, error, onChange, onBusy }: Props) {
 
       <label htmlFor={`${id}-photo`}>{shown ? 'Choose a different photo' : 'Choose a photo'}</label>
       <input
+        ref={pickRef}
         id={`${id}-photo`}
         type="file"
         accept={PHOTO_ACCEPT}
@@ -112,12 +121,12 @@ export function PhotoField({ current, note, error, onChange, onBusy }: Props) {
 
       <div className="photo-buttons">
         {action !== 'keep' && (
-          <button type="button" className="link-button" onClick={() => choose('keep', null, null)}>
+          <button type="button" className="link-button" onClick={() => undo('keep')}>
             {current ? 'Keep the current photo' : 'Don’t add a photo'}
           </button>
         )}
         {current && action !== 'remove' && (
-          <button type="button" className="link-button" onClick={() => choose('remove', null, null)}>
+          <button type="button" className="link-button" onClick={() => undo('remove')}>
             Remove the photo
           </button>
         )}
