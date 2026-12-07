@@ -116,7 +116,7 @@ Users’ saved copies are never changed by edits; their copy shows **Original up
 
 **Removal requests from source sites** must be handled within 5 business days (SRS §6.4): find the recipe by title, remove it, and reply to the request.
 
-**The contact inbox** is [**forkful.app@outlook.com**](mailto:forkful.app@outlook.com) (also the sender of Forkful’s emails, `EMAIL_FROM`). The help page sends questions, account problems, data requests, and removal requests there, so check it at least every few days, and make sure more than one team member can sign in to it. Bug reports may also arrive as GitHub issues.
+**The contact inbox** is **<forkful.app@outlook.com>** (also the sender of Forkful’s emails, `EMAIL_FROM`). The help page sends questions, account problems, data requests, and removal requests there, so check it at least every few days, and make sure more than one team member can sign in to it. Bug reports may also arrive as GitHub issues.
 
 ---
 
@@ -264,7 +264,9 @@ checks the whole file first and loads nothing if any recipe is invalid, then add
 3. In Neon, create a **new branch** and restore into it with its direct owner connection string: `pg_restore --no-owner --clean --if-exists -d "<connection string>" forkful.dump`.
 4. Check the data on the new branch. Only then point the site at it, or copy back what was lost.
 
-**Restore test:** do steps 1–4 once a term (and before each release) into a throwaway branch, check that the account and recipe counts look right, then delete the branch. Without the passphrase, backups can’t be opened: keep it in a password manager that more than one team member can reach.
+**Restore test** (once a term, and before each release): run **Actions → Restore test → Run workflow** (`.github/workflows/restore-test.yml`). It downloads the newest backup, decrypts it, restores it into the Neon branch `restore-test`, and prints the number of accounts, user recipes, and catalog recipes, with the newest dates. Compare them with the admin console. If it reports errors about extensions such as `pg_trgm`, those are expected on Neon; the counts are what matter. One-time setup: create the `restore-test` branch from `main` in Neon, and add its **direct** owner connection string as the repository secret `DATABASE_URL_RESTORE_TEST`.
+
+Without the passphrase, backups can’t be opened: keep it in a password manager that more than one team member can reach.
 
 ---
 

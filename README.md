@@ -19,13 +19,16 @@ CS445 class project · Team: Grandma's Recipe · Requirements: [`docs/Forkful_SR
 
 Features planned for later are listed in Appendix E of the SRS.
 
+**Documentation:** [Help page](https://forkful-recipe-manager.vercel.app/help) (guides, privacy policy, terms) · [Admin Guide](docs/admin-guide.md) · [Demo script](docs/demo-script.md) · [Accessibility results](docs/accessibility.md) · [Performance results](docs/performance.md)
+
 ### Progress
 
 | Milestone | Status |
 | --- | --- |
 | M1: Skeleton (deployed app, schema, seed catalog, accounts) | Done |
 | M2: Core (catalog search, save a copy, Library, private recipes) | Done |
-| M3: Complete (OCR, scaling and units, admin, import, cooking mode) | In Progress |
+| M3: Complete (OCR, scaling and units, admin, import, cooking mode) | Done |
+| Final: v1.0 (style, accessibility, speed, help and admin guide, tests, SRS, release) | Done |
 
 ## Tech stack
 
@@ -50,12 +53,16 @@ Everything runs on free plans, with no credit card needed. The reasons for each 
 forkful/
 ├─ README.md               this file
 ├─ PROCESS.md              how we work: board, branches, reviews, testing
-├─ vercel.json             daily cleanup cron
+├─ vercel.json             daily cleanup schedule
 ├─ .env.example            names of the environment variables (no values)
 ├─ docs/
-│  ├─ Forkful_SRS.pdf
+│  ├─ Forkful_SRS.pdf      requirements (SRS v1.6)
 │  ├─ requirements.md      list of every REQ, NFR, and BR
 │  ├─ decisions.md         technical choices and why
+│  ├─ admin-guide.md       Admin Guide (and Forkful_Admin_Guide.pdf)
+│  ├─ accessibility.md     accessibility, phone, and browser results
+│  ├─ performance.md       speed and load-test results
+│  ├─ demo-script.md       the v1.0 demo
 │  └─ diagrams/            PlantUML sources
 ├─ db/
 │  ├─ schema.sql           schemas, tables, roles, permissions, indexes
@@ -67,13 +74,17 @@ forkful/
 ├─ src/
 │  ├─ app/                 pages and API routes
 │  │  ├─ (auth)/           sign up, log in, verify, password reset
-│  │  ├─ catalog/          catalog list
-│  │  ├─ health/           temporary database check page
+│  │  ├─ catalog/          catalog search
+│  │  ├─ recipe/           recipe pages, new, scan, edit
+│  │  ├─ library/          the user's Library and delete
+│  │  ├─ profile/          profile and account deletion
+│  │  ├─ admin/            admin console, curation, import
+│  │  ├─ help/             help, privacy policy, terms
 │  │  └─ api/cron/         daily cleanup
 │  ├─ components/
 │  └─ lib/                 one module per service: db, accounts, auth/, email, …
 ├─ tests/                  Jest tests
-└─ .github/workflows/      ci.yml, backup.yml
+└─ .github/workflows/      ci.yml, backup.yml, restore-test.yml
 ```
 
 ## Getting started
@@ -108,7 +119,7 @@ forkful/
     npm run dev
     ```
 
-   Open <http://localhost:3000>. <http://localhost:3000/health> should show four OKs.
+   Open <http://localhost:3000>: the home page should load, and **Search** should list the catalog.
 
 ### Setting up a new database (only once per Neon project)
 
@@ -182,8 +193,10 @@ Tests live in `tests/` and run with Jest (configured through `next/jest`). Some 
 - **Save a copy and edit it:** `tests/save-copy.test.ts` saves and edits copies on the test branch: every field copied and editable, "Modified" only after real changes, other users can't see or edit them, the 100-recipe limit, and saves within 5 seconds (REQ-2.1–2.3, 2.5–2.7, NFR-4). `tests/recipe-form.test.ts` and `tests/ingredients.test.ts` cover the form rules and ingredient amounts (REQ-3.3, REQ-3.9).
 - **Library, private recipes, and delete:** `tests/library.test.ts` checks the Library list, search by title, ingredient, and tag, the tag filter and sort orders, the recipe count, new private recipes, deleting one or several (never someone else's), the limit, and that 100 recipes load in under 2 seconds (REQ-3.1–3.6, REQ-5.1–5.5, REQ-10.1–10.6, NFR-5). `tests/library-query.test.ts` covers reading the Library address.
 - **Privacy and ownership:** `tests/recipe-rls.test.ts` checks that a user can't read, change, or delete another user's recipes, that the catalog roles can't reach the `app` schema at all, so private recipes and saved copies can't appear in catalog search (NFR-13, NFR-17, BR-9), and that the 100-recipe limit and account deletion work. It needs the database test branch, below.
-- **Unit conversion:** at least 50 scaling and conversion cases, each within 1% of the exact value (NFR-31) _(M3)_
-- **OCR:** a set of printed 300-DPI recipe scans, with at least 90% character accuracy (NFR-20) _(M3)_
+- **Unit conversion:** at least 50 scaling and conversion cases, each within 1% of the exact value (NFR-31)
+- **OCR:** five printed 300-DPI recipe scans in `tests/fixtures/ocr/`, each read with at least 90% character accuracy within 15 seconds (NFR-20, NFR-2)
+- **Search at scale:** `tests/scale.test.ts` adds 20,000 made-up recipes to the test branch and times searches (NFR-1, NFR-7). It's skipped unless asked for: `$env:SCALE_TEST = "1"; npx jest tests/scale.test.ts` (PowerShell)
+- **Coverage:** `npm run test:coverage` measures every file in `src/lib` and fails below 70% (NFR-28); v1.0 measured 82%.
 
 CI runs the lint and the full suite on every push and pull request. The database tests are skipped in CI for now.
 
@@ -245,6 +258,8 @@ Then run the workflow once by hand (**Actions → Nightly backup → Run workflo
    ```
 
    Restore into a new Neon branch first and check it, before touching the main one.
+
+**Restore test** (no tools to install): `.github/workflows/restore-test.yml` downloads the newest backup, decrypts it, restores it into a spare Neon branch, and prints row counts. Set it up once: in Neon, create a branch named `restore-test` from `main`, and add its **direct** owner connection string as the repository secret `DATABASE_URL_RESTORE_TEST`. Then run **Actions → Restore test → Run workflow**, and compare the counts with the admin console. Do it before each release and once a term.
 
 > GitHub pauses scheduled workflows after 60 days without repo activity. If the repo goes quiet, re-enable the workflow from the Actions tab.
 

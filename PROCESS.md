@@ -13,7 +13,7 @@ Either of us can work anywhere in the code. "Main area" just says who decides wh
 
 ## Source of truth
 
-- **What to build:** `docs/Forkful_SRS_v1.9.docx`
+- **What to build:** `docs/Forkful_SRS.pdf` (SRS v1.6; the Word source is kept outside the repo)
 - **Progress (what's planned, in progress, done):** the project board
 - **List of every REQ, NFR, and BR:** `docs/requirements.md`
 - **Why we chose something:** `docs/decisions.md`
@@ -113,18 +113,18 @@ A requirement is done when:
 
 ## Releases and milestones
 
-| Milestone | Target date | Contents |
-| --- | --- | --- |
-| _M1: Skeleton_ | 11/13/2026 | Deployed app, schema, seed catalog, accounts |
-| _M2: Core_ | 11/20/2026 | Catalog, save a copy, Library, private recipes |
-| _M3: Complete_ | 11/27/2026 | OCR, scaling and units, admin, import, cooking mode |
-| _Final_ | 12/4/2026 | Testing, fixes, docs, demo |
+| Milestone | Target date | Finished | Contents |
+| --- | --- | --- | --- |
+| _M1: Skeleton_ | 11/13/2026 | Done | Deployed app, schema, seed catalog, accounts |
+| _M2: Core_ | 11/20/2026 | Done | Catalog, save a copy, Library, private recipes |
+| _M3: Complete_ | 11/27/2026 | 12/5/2026 | OCR, scaling and units, admin, import, cooking mode |
+| _Final_ | 12/4/2026 | 12/6/2026 (`v1.0`) | Site style, accessibility, speed, help and Admin Guide, tests, SRS v1.6, release and demo |
 
 Tag each milestone on `main`: `git tag v0.1 && git push --tags`.
 
 ## Free-tier checks
 
-Everything runs on free plans, so once a month check the usage pages for Vercel, Neon, Vercel Blob, and Brevo. If any of them is close to its limit, see SRS §6.5 for alternatives.
+Everything runs on free plans, so once a month check the usage pages for Vercel, Neon, Vercel Blob, and Brevo. If any of them is close to its limit, see the alternatives in SRS §6.1 and `docs/decisions.md` (“If a free plan changes”).
 
 ## AI use
 

@@ -1,0 +1,89 @@
+# Restore test (NFR-26): proves the latest nightly backup can actually be restored.
+#
+# Run it by hand: Actions → Restore test → Run workflow. It downloads the newest backup made by
+# backup.yml, decrypts it, restores it into a spare Neon branch, and prints row counts to compare
+# with the live site. The live database is never touched.
+#
+# One-time setup:
+#   1. In Neon, create a branch named "restore-test" from main (Branches → Create branch).
+#   2. Copy that branch's OWNER connection string, DIRECT (no "-pooler" in the host), and add it as the
+#      repository secret DATABASE_URL_RESTORE_TEST (Settings → Secrets and variables → Actions).
+#   BACKUP_PASSPHRASE is the same secret backup.yml already uses.
+#
+# Each run replaces everything on the restore-test branch, so it can be reused for the next test.
+
+name: Restore test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to download the backup artifact
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL 18 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Download the newest backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow backup.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "::error::No successful backup run found. Run Actions → Nightly backup first."
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --dir backup
+          file=$(find backup -name '*.dump.gpg' | head -n 1)
+          echo "Backup file: $file"
+          echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
+
+      - name: Decrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+              --decrypt --output forkful.dump "$BACKUP_FILE"
+          ls -lh forkful.dump
+
+      - name: Restore into the restore-test branch
+        env:
+          DATABASE_URL_RESTORE_TEST: ${{ secrets.DATABASE_URL_RESTORE_TEST }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABASE_URL_RESTORE_TEST" ]; then
+            echo "::error::Add the DATABASE_URL_RESTORE_TEST repository secret (see the top of this file)."
+            exit 1
+          fi
+          # Keep going past individual errors: on Neon the owner may not be allowed to drop or comment
+          # on extensions such as pg_trgm, which doesn't affect the data. The counts below are the check.
+          if /usr/lib/postgresql/18/bin/pg_restore --no-owner --clean --if-exists \
+               -d "$DATABASE_URL_RESTORE_TEST" forkful.dump 2> restore-errors.txt; then
+            echo "Restore finished without errors."
+          else
+            echo "::warning::pg_restore reported errors (listed below). Check the counts in the next step."
+            cat restore-errors.txt
+          fi
+
+      - name: Check what came back
+        env:
+          DATABASE_URL_RESTORE_TEST: ${{ secrets.DATABASE_URL_RESTORE_TEST }}
+        run: |
+          /usr/lib/postgresql/18/bin/psql "$DATABASE_URL_RESTORE_TEST" -v ON_ERROR_STOP=1 -c "
+            select 'accounts' as what, count(*)::text as count from app.users
+            union all select 'user recipes', count(*)::text from app.recipe
+            union all select 'catalog recipes', count(*)::text from catalog.recipe
+            union all select 'newest account', coalesce(max(created_at)::text, '-') from app.users
+            union all select 'newest user recipe', coalesce(max(updated_at)::text, '-') from app.recipe;"
+          rm -f forkful.dump
