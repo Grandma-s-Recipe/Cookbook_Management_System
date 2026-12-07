@@ -4,7 +4,10 @@ const createJestConfig = nextJest({ dir: './' })
 
 export default createJestConfig({
   testEnvironment: 'jsdom',
-  roots: ['<rootDir>/tests'],
+  // src is a root too: Jest only finds files that no test imports (for coverage) inside its roots.
+  roots: ['<rootDir>/tests', '<rootDir>/src'],
+  // Tests live only in tests/.
+  testMatch: ['<rootDir>/tests/**/*.test.[jt]s?(x)'],
   // Database tests go over the network to Neon, and a sleeping branch takes a moment to wake.
   testTimeout: 20_000,
   // NFR-28: coverage is measured over every file in src/lib, including ones no test imports,

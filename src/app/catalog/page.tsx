@@ -86,7 +86,7 @@ function SearchForm({ query, search }: { query: CatalogQuery; search: CatalogSea
       <div className="filter-row">
         <div className="field">
           <label htmlFor="cuisine">Cuisine</label>
-          <select id="cuisine" name="cuisine" defaultValue={query.cuisine}>
+          <select id="cuisine" name="cuisine" defaultValue={query.cuisine} aria-describedby="filters-hint">
             <option value="">All cuisines</option>
             {search.cuisines.map((c) => (
               <option key={c.value} value={c.value}>
@@ -102,7 +102,7 @@ function SearchForm({ query, search }: { query: CatalogQuery; search: CatalogSea
 
         <div className="field">
           <label htmlFor="sort">Sort by</label>
-          <select id="sort" name="sort" defaultValue={query.sort}>
+          <select id="sort" name="sort" defaultValue={query.sort} aria-describedby="filters-hint">
             {SORTS.map((s) => (
               <option key={s} value={s}>
                 {SORT_LABELS[s]}
@@ -111,6 +111,10 @@ function SearchForm({ query, search }: { query: CatalogQuery; search: CatalogSea
           </select>
         </div>
       </div>
+      {/* Filters apply when the form is sent, not as they change (so the page works without JavaScript). */}
+      <p className="hint" id="filters-hint">
+        After changing the cuisine, tags, or sort, press <strong>Search</strong> to update the results.
+      </p>
 
       {search.tags.length > 0 && (
         <details className="tag-filter" open={query.tags.length > 0}>

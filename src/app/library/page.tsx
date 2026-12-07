@@ -155,7 +155,7 @@ function SearchForm({ query, library }: { query: LibraryQuery; library: Library 
         {library.tags.length > 0 && (
           <div className="field">
             <label htmlFor="library-tag">Tag</label>
-            <select id="library-tag" name="tag" defaultValue={query.tag}>
+            <select id="library-tag" name="tag" defaultValue={query.tag} aria-describedby="library-filters-hint">
               <option value="">All tags</option>
               {library.tags.map((t) => (
                 <option key={t.name} value={t.name}>
@@ -167,7 +167,7 @@ function SearchForm({ query, library }: { query: LibraryQuery; library: Library 
         )}
         <div className="field">
           <label htmlFor="library-sort">Sort by</label>
-          <select id="library-sort" name="sort" defaultValue={query.sort}>
+          <select id="library-sort" name="sort" defaultValue={query.sort} aria-describedby="library-filters-hint">
             {LIBRARY_SORTS.map((s) => (
               <option key={s} value={s}>
                 {LIBRARY_SORT_LABELS[s]}
@@ -176,6 +176,9 @@ function SearchForm({ query, library }: { query: LibraryQuery; library: Library 
           </select>
         </div>
       </div>
+      <p className="hint" id="library-filters-hint">
+        After changing the tag or sort, press <strong>Search</strong> to update the list.
+      </p>
       {(query.q || query.tag) && (
         <p className="hint">
           <Link href={libraryHref({ q: '', tag: '', sort: query.sort })}>Clear search</Link>

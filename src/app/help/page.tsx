@@ -57,7 +57,7 @@ export default function HelpPage() {
         <ol>
           <li>Open <Link href="/catalog">Search</Link>.</li>
           <li>Type words from the title, cuisine, or description. Small typos are fine (“chiken cury” finds Chicken Curry).</li>
-          <li>Narrow the list with <strong>Cuisine</strong> and <strong>Tags</strong>, and change the order with <strong>Sort by</strong>: best match, newest, or title A–Z.</li>
+          <li>Narrow the list with <strong>Cuisine</strong> and <strong>Tags</strong>, and change the order with <strong>Sort by</strong>: best match, newest, or title A–Z. Then press <strong>Search</strong> (or <strong>Apply tags</strong>) to update the results.</li>
           <li>Remove a filter with its <strong>Remove</strong> link, or start over with <strong>Remove all filters</strong>.</li>
         </ol>
         <p>Every catalog recipe shows where it came from. “Forkful Team” recipes were written by us; others link to the site they came from.</p>
@@ -128,7 +128,7 @@ export default function HelpPage() {
 
         <h3 id="library">Organize your Library</h3>
         <ul>
-          <li>Search your Library by title, ingredient, or tag, and sort it by last changed, date added, or title.</li>
+          <li>Search your Library by title, ingredient, or tag, and sort it by last changed, date added, or title; press <strong>Search</strong> after changing the tag or sort.</li>
           <li>Add tags when you edit a recipe, separated by commas (for example: dinner, quick, family). Then pick a tag in the <strong>Tag</strong> list to see only those recipes.</li>
           <li>Each Library holds up to 100 recipes. You’ll see a warning when it’s nearly full.</li>
         </ul>
