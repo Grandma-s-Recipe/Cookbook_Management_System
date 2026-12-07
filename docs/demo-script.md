@@ -4,14 +4,14 @@ About 12 minutes, plus questions. It follows the main use cases in the order a n
 
 ## Before the demo (the day before, and again 15 minutes before)
 
-- [ ] Two accounts, both verified, with passwords you can type quickly:
+- Two accounts, both verified, with passwords you can type quickly:
   - a **home cook** account for the demo (for example `demo_cook`) whose Library has 3–4 recipes with tags, one of them a saved copy you've edited;
   - your **admin** account.
-- [ ] A **printed recipe** (one of the OCR test pages in `tests/fixtures/ocr/` works well) and a phone or webcam to photograph it. Keep a saved photo of it as a backup.
-- [ ] A recipe page address to import that works with ForkfulBot (for example a Smitten Kitchen or Budget Bytes recipe). Try it the day before, then discard the preview; keep a second address as a backup.
-- [ ] Open the site once 15 minutes before so the database is awake, and log in on a second browser window as the admin.
-- [ ] Phone: the site open, screen brightness up, battery saver off (for cooking mode).
-- [ ] Browser zoom at 125% or so, so the room can read it. Close other tabs and notifications.
+- A **printed recipe** (one of the OCR test pages in `tests/fixtures/ocr/` works well) and a phone or webcam to photograph it. Keep a saved photo of it as a backup.
+- A recipe page address to import that works with ForkfulBot (for example a Smitten Kitchen or Budget Bytes recipe). Try it the day before, then discard the preview; keep a second address as a backup.
+- Open the site once 15 minutes before so the database is awake, and log in on a second browser window as the admin.
+- Phone: the site open, screen brightness up, battery saver off (for cooking mode).
+- Browser zoom at 125% or so, so the room can read it. Close other tabs and notifications.
 
 ## 1. The problem (30 seconds)
 
