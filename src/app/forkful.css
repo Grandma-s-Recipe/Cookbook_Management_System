@@ -235,6 +235,16 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .no-results h2 { font-size: 1.4rem; margin: 0 0 0.5rem; }
 .pagination { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.5rem; }
 
+/* Help, privacy policy, and terms (/help) */
+.help-page { max-width: 46rem; }
+.help-page h2 { margin: 2.5rem 0 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-border); }
+.help-page h3 { font-size: 1.3rem; margin: 1.5rem 0 0.25rem; }
+.help-page [id] { scroll-margin-top: 1rem; }
+.help-page li { margin-bottom: 0.35rem; }
+.help-page code { font-size: 0.9em; background: var(--ff-surface-2); border-radius: 4px; padding: 0 0.3rem; overflow-wrap: anywhere; }
+.help-contents { background: var(--ff-surface); border: 1px solid var(--ff-border); border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0 0; }
+.help-contents ul { columns: 2 14rem; column-gap: 2rem; margin: 0; padding-left: 1.25rem; }
+
 /* Recipe page (REQ-1.5, NFR-11) */
 .recipe-detail h1 { margin: 0.25rem 0 0.5rem; overflow-wrap: anywhere; }
 .recipe-detail h2 { font-size: 1.6rem; margin: 1.25rem 0 0.5rem; }
