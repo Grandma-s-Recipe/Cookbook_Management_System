@@ -45,7 +45,7 @@ export default function ProfilePage({ searchParams }: { searchParams: SearchPara
   return (
     <section className="narrow">
       <h1>Profile</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <ProfileContent searchParams={searchParams} />
       </Suspense>
     </section>

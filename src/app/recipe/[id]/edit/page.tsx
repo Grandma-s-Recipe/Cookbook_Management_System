@@ -22,7 +22,7 @@ export default function EditRecipePage({ params }: { params: Params }) {
   return (
     <section>
       <h1>Edit recipe</h1>
-      <Suspense fallback={<p>Loading recipe…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading recipe…</p>}>
         <EditContent params={params} />
       </Suspense>
     </section>

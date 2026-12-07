@@ -30,7 +30,7 @@ export default function CatalogPage({ searchParams }: { searchParams: SearchPara
   return (
     <section>
       <h1>Search recipes</h1>
-      <Suspense fallback={<p>Loading recipes…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading recipes…</p>}>
         <CatalogContent searchParams={searchParams} />
       </Suspense>
     </section>

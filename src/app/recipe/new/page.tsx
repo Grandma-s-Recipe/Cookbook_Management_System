@@ -18,7 +18,7 @@ export default function NewRecipePage() {
   return (
     <section>
       <h1>New private recipe</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <NewRecipeContent />
       </Suspense>
     </section>

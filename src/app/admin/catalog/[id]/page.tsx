@@ -23,7 +23,7 @@ export default function EditCatalogPage({ params, searchParams }: { params: Para
       <p>
         <Link href="/admin/catalog">← Catalog curation</Link>
       </p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <EditContent params={params} searchParams={searchParams} />
       </Suspense>
     </section>

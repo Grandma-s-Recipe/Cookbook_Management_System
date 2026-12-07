@@ -34,7 +34,7 @@ export default function CurationPage({ searchParams }: { searchParams: SearchPar
       <p>
         <Link href="/admin">← Admin console</Link> · <Link href="/admin/import">Import a recipe by URL</Link>
       </p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <CurationContent searchParams={searchParams} />
       </Suspense>
     </section>

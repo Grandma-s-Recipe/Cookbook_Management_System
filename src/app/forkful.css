@@ -125,7 +125,7 @@ input[type='checkbox'], input[type='radio'], progress, meter { accent-color: var
   content: ''; position: absolute; left: 0; right: 0; bottom: -9px; height: 9px; pointer-events: none;
   background: radial-gradient(circle at 9px 0, var(--ff-surface) 7.5px, var(--ff-silver) 7.5px 8.5px, transparent 9px) 0 0 / 18px 9px repeat-x;
 }
-.site-nav { max-width: 960px; margin: 0 auto; padding: 0.7rem 1rem 0.6rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; box-sizing: border-box; }
+.site-nav { max-width: 960px; margin: 0 auto; padding: 0.7rem 1rem 0.4rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; box-sizing: border-box; }
 .brand { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--ff-font-heading); font-style: italic; font-weight: 700; font-size: 1.9rem; line-height: 1; text-decoration: none; color: var(--ff-heading); }
 .brand:hover { text-decoration: none; }
 .brand-mark { color: var(--ff-field); width: 1.1rem; height: 1.9rem; flex-shrink: 0; transform: rotate(-12deg); }
@@ -134,13 +134,18 @@ input[type='checkbox'], input[type='radio'], progress, meter { accent-color: var
 .nav-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; list-style: none; margin: 0; padding: 0; }
 .nav-links a { text-decoration: none; color: var(--ff-text); padding: 0.2rem 0; border-bottom: 2px solid transparent; }
 .nav-links a:hover { border-bottom-color: var(--ff-berry); }
-.user-menu { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: 2rem; }
+/* Always its own row, right-aligned, at a fixed height: it loads a moment after the rest of the
+   header, and a header that grew then would push the whole page down (layout shift, NFR-3). */
+.user-menu { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.25rem 0.75rem; min-height: 2rem; }
 .signed-in { color: var(--ff-muted); font-size: 0.9rem; }
 
 /* ---------- Page frame and footer ---------- */
 
 .page { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 3rem; }
 .narrow { max-width: 28rem; }
+/* "Loading…" while a page's data arrives: tall enough to keep the footer below the screen,
+   so nothing visible moves when the content replaces it (layout shift, NFR-3). */
+.loading { min-height: 100vh; margin: 0.5rem 0 0; color: var(--ff-muted); }
 .lead { font-size: 1.15rem; color: var(--ff-muted); }
 .actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .site-footer { width: 100%; max-width: 960px; margin: 0 auto; padding: 1.25rem 1rem 1.5rem; box-sizing: border-box; font-size: 0.9rem; position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1.5rem; }

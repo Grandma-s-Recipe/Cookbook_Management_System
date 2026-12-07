@@ -15,7 +15,7 @@ type Params = Promise<{ id: string }>
 export default function RemoveCatalogPage({ params }: { params: Params }) {
   return (
     <section className="narrow">
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <RemoveContent params={params} />
       </Suspense>
     </section>

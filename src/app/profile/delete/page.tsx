@@ -14,7 +14,7 @@ export default function DeleteAccountPage() {
   return (
     <section className="narrow">
       <h1>Delete your account</h1>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <DeleteContent />
       </Suspense>
     </section>

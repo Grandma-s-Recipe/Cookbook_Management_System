@@ -54,7 +54,7 @@ export default function AdminPage({ searchParams }: { searchParams: SearchParams
         <br />
         <Link href="/admin/import">Import a recipe by URL</Link>: add a recipe page to the catalog, after a preview.
       </p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <AdminContent searchParams={searchParams} />
       </Suspense>
     </section>

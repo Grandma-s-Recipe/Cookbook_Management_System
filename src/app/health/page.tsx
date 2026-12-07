@@ -20,7 +20,7 @@ export default function HealthPage() {
   return (
     <main style={{ maxWidth: 720, margin: '2rem auto', padding: '0 1rem', fontFamily: 'system-ui, sans-serif' }}>
       <h1>Forkful health check</h1>
-      <Suspense fallback={<p>Running checks…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Running checks…</p>}>
         <HealthResults />
       </Suspense>
     </main>

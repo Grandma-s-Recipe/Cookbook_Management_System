@@ -29,7 +29,7 @@ export default function LibraryPage({ searchParams }: { searchParams: SearchPara
   return (
     <section>
       <h1>My Library</h1>
-      <Suspense fallback={<p>Loading your recipes…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading your recipes…</p>}>
         <LibraryContent searchParams={searchParams} />
       </Suspense>
     </section>

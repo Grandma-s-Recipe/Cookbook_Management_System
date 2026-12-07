@@ -17,7 +17,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 export default function DeletePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="narrow">
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <DeleteContent searchParams={searchParams} />
       </Suspense>
     </section>

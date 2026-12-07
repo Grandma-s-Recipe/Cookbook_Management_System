@@ -37,7 +37,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       const user = await getCurrentUser()
       recipe = user ? await findOwnRecipe(user.userId, id) : null
     }
-    return { title: recipe ? recipe.title : 'Recipe not found' }
+    if (!recipe) return { title: 'Recipe not found' }
+    return { title: recipe.title, description: recipe.description || `${recipe.title}: a recipe on Forkful.` }
   } catch {
     return { title: 'Recipe' } // the page itself explains what went wrong
   }
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default function RecipePage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<p>Loading recipe…</p>}>
+    <Suspense fallback={<p className="loading" role="status">Loading recipe…</p>}>
       <RecipeContent params={params} searchParams={searchParams} />
     </Suspense>
   )

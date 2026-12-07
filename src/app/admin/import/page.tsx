@@ -21,7 +21,7 @@ export default function ImportPage({ searchParams }: { searchParams: SearchParam
       <p>
         <Link href="/admin">← Admin console</Link> · <Link href="/admin/catalog">Catalog curation</Link>
       </p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <ImportContent searchParams={searchParams} />
       </Suspense>
     </section>

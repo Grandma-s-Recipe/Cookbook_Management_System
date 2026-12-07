@@ -19,7 +19,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 export default function ConfirmAccountPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
     <section className="narrow">
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <ConfirmContent params={params} searchParams={searchParams} />
       </Suspense>
     </section>

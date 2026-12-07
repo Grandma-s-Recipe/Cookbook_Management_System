@@ -23,7 +23,7 @@ export default function ImportPreviewPage({ params, searchParams }: { params: Pa
       <p>
         <Link href="/admin/import">← Import a recipe</Link>
       </p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<p className="loading" role="status">Loading…</p>}>
         <PreviewContent params={params} searchParams={searchParams} />
       </Suspense>
     </section>
