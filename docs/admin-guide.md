@@ -53,7 +53,7 @@ The **Admin console** (`/admin`) lists every account: username, email, role (Adm
 
 Admins can’t see users’ recipes: row-level security in the database allows each person only their own, and the console gets recipe counts from a function that returns numbers only.
 
-### Common requests
+**Common requests**
 
 - *“Please delete my account.”* Users can do it themselves on their Profile (**Delete my account…**). Point them there; delete it for them only if they can’t log in and you’re sure the request is genuine.
 - *An account that seems to belong to a child under 13:* delete it (BR-4, privacy policy).
@@ -116,7 +116,7 @@ Users’ saved copies are never changed by edits; their copy shows **Original up
 
 **Removal requests from source sites** must be handled within 5 business days (SRS §6.4): find the recipe by title, remove it, and reply to the request.
 
-**The contact inbox** is **<forkful.app@outlook.com>** (also the sender of Forkful’s emails, `EMAIL_FROM`). The help page sends questions, account problems, data requests, and removal requests there, so check it at least every few days, and make sure more than one team member can sign in to it. Bug reports may also arrive as GitHub issues.
+**The contact inbox** is **forkful.app@outlook.com** (also the sender of Forkful’s emails, `EMAIL_FROM`). The help page sends questions, account problems, data requests, and removal requests there, so check it at least every few days, and make sure more than one team member can sign in to it. Bug reports may also arrive as GitHub issues.
 
 ---
 
@@ -264,7 +264,7 @@ checks the whole file first and loads nothing if any recipe is invalid, then add
 3. In Neon, create a **new branch** and restore into it with its direct owner connection string: `pg_restore --no-owner --clean --if-exists -d "<connection string>" forkful.dump`.
 4. Check the data on the new branch. Only then point the site at it, or copy back what was lost.
 
-**Restore test** (once a term, and before each release): run **Actions → Restore test → Run workflow** (`.github/workflows/restore-test.yml`). It downloads the newest backup, decrypts it, restores it into the Neon branch `restore-test`, and prints the number of accounts, user recipes, and catalog recipes, with the newest dates. Compare them with the admin console. If it reports errors about extensions such as `pg_trgm`, those are expected on Neon; the counts are what matter. One-time setup: create the `restore-test` branch from `main` in Neon, and add its **direct** owner connection string as the repository secret `DATABASE_URL_RESTORE_TEST`.
+**Restore test** (once a term, and before each release): run **Actions → Restore test → Run workflow** (`.github/workflows/restore-test.yml`). It downloads the newest backup, decrypts it, restores it into the Neon branch `restore-test`, and prints the number of accounts, user recipes, and catalog recipes, with the newest dates. Compare them with the admin console. It skips two entries that can never be restored on Neon (default privileges for Neon’s internal `cloud_admin` role); if it reports any other error, the counts show whether the data came back. The first test, on 6 December 2026, restored 1 account, 5 user recipes, and 109 catalog recipes. One-time setup: create the `restore-test` branch from `main` in Neon, and add its **direct** owner connection string as the repository secret `DATABASE_URL_RESTORE_TEST`.
 
 Without the passphrase, backups can’t be opened: keep it in a password manager that more than one team member can reach.
 

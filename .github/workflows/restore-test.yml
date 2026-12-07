@@ -66,9 +66,11 @@ jobs:
             echo "::error::Add the DATABASE_URL_RESTORE_TEST repository secret (see the top of this file)."
             exit 1
           fi
-          # Keep going past individual errors: on Neon the owner may not be allowed to drop or comment
-          # on extensions such as pg_trgm, which doesn't affect the data. The counts below are the check.
-          if /usr/lib/postgresql/18/bin/pg_restore --no-owner --clean --if-exists \
+          # Skip Neon's own default privileges for its internal cloud_admin role: no database role may
+          # change them, so restoring them always fails, and none of our tables or data depend on them.
+          /usr/lib/postgresql/18/bin/pg_restore -l forkful.dump | grep -v 'DEFAULT ACL.*cloud_admin' > restore-list.txt
+          # Keep going past any other error, so it's listed below; the counts in the next step are the check.
+          if /usr/lib/postgresql/18/bin/pg_restore --no-owner --clean --if-exists -L restore-list.txt \
                -d "$DATABASE_URL_RESTORE_TEST" forkful.dump 2> restore-errors.txt; then
             echo "Restore finished without errors."
           else

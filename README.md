@@ -259,7 +259,7 @@ Then run the workflow once by hand (**Actions → Nightly backup → Run workflo
 
    Restore into a new Neon branch first and check it, before touching the main one.
 
-**Restore test** (no tools to install): `.github/workflows/restore-test.yml` downloads the newest backup, decrypts it, restores it into a spare Neon branch, and prints row counts. Set it up once: in Neon, create a branch named `restore-test` from `main`, and add its **direct** owner connection string as the repository secret `DATABASE_URL_RESTORE_TEST`. Then run **Actions → Restore test → Run workflow**, and compare the counts with the admin console. Do it before each release and once a term.
+**Restore test** (no tools to install): `.github/workflows/restore-test.yml` downloads the newest backup, decrypts it, restores it into a spare Neon branch, and prints row counts. Set it up once: in Neon, create a branch named `restore-test` from `main`, and add its **direct** owner connection string as the repository secret `DATABASE_URL_RESTORE_TEST`. Then run **Actions → Restore test → Run workflow**, and compare the counts with the admin console. Do it before each release and once a term. First passed on 6 December 2026 (1 account, 5 user recipes, 109 catalog recipes).
 
 > GitHub pauses scheduled workflows after 60 days without repo activity. If the repo goes quiet, re-enable the workflow from the Actions tab.
 
