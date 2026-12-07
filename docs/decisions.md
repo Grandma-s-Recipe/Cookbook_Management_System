@@ -316,10 +316,10 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 - **Choice:**
   - One `/help` page holds the how-to guides, questions and answers, the privacy policy (`#privacy`), the terms of use (`#terms`), a note for website owners about ForkfulBot (`#forkfulbot`), and contact details, with a contents list at the top. The footer’s links point at its sections.
-  - Contact is through issues on the project’s GitHub page, which keeps working after the class ends and needs no shared mailbox.
+  - Contact is the team’s mailbox, [forkful.app@outlook.com](mailto:forkful.app@outlook.com), which already sends Forkful’s emails. Account, data, and removal requests stay private there. GitHub issues are offered for bug reports only.
   - The Admin Guide is `docs/admin-guide.md`, with `docs/Forkful_Admin_Guide.pdf` made from it (SRS §2.7). It covers accounts, storage and settings, curation, import, the parser and OCR settings, the seed catalog, backups and restoring, and troubleshooting.
 - **Why:** one page is easy to keep in step with the code, and every number in it (timeouts, limits, retention) comes from the code.
-- **Trade-offs:** a long page; the contents list and section links make up for it. GitHub issues are public, so the page warns not to post private details.
+- **Trade-offs:** a long page; the contents list and section links make up for it. Someone has to check the mailbox, because removal requests are due within 5 business days.
 - **Difference from the SRS:** §2.7 also mentions a video tutorial, which isn’t in v1.0. Update §2.7 in the next SRS revision.
 
 ---

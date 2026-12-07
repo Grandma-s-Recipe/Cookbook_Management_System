@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 const UPDATED = '6 December 2026'
 const REPO = 'https://github.com/Grandma-s-Recipe/Cookbook_Management_System'
+const EMAIL = 'forkful.app@outlook.com' // also the sender of Forkful's emails (EMAIL_FROM)
 
 export default function HelpPage() {
   return (
@@ -348,9 +349,13 @@ export default function HelpPage() {
       <section aria-labelledby="contact">
         <h2 id="contact">Contact</h2>
         <p>
-          Questions, problems, data requests, and removal requests go to our project’s page on GitHub:{' '}
-          <a href={`${REPO}/issues`}>open an issue</a>. Issues there are public, so don’t include your password or
-          other private details; give your username and we’ll follow up.
+          Email us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a> for questions, problems with your account, requests
+          about your data, and requests to remove a recipe from the catalog. It’s the same address our emails come
+          from. Include your username if it’s about your account, but never your password: we’ll never ask for it.
+        </p>
+        <p>
+          You can also report bugs on our project’s page on GitHub: <a href={`${REPO}/issues`}>open an issue</a>.
+          Issues there are public, so keep private details out of them.
         </p>
       </section>
     </article>

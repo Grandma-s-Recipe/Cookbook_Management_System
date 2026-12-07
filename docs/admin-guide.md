@@ -116,6 +116,8 @@ Users’ saved copies are never changed by edits; their copy shows **Original up
 
 **Removal requests from source sites** must be handled within 5 business days (SRS §6.4): find the recipe by title, remove it, and reply to the request.
 
+**The contact inbox** is [**forkful.app@outlook.com**](mailto:forkful.app@outlook.com) (also the sender of Forkful’s emails, `EMAIL_FROM`). The help page sends questions, account problems, data requests, and removal requests there, so check it at least every few days, and make sure more than one team member can sign in to it. Bug reports may also arrive as GitHub issues.
+
 ---
 
 ## 5. Importing a recipe by URL
