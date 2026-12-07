@@ -59,8 +59,9 @@ export function RecipeDetail({
         )}
         <h1>{r.title}</h1>
         {r.photo && (
+          // The page's largest element, so it's fetched first (NFR-3: Lighthouse's "LCP request discovery").
           // eslint-disable-next-line @next/next/no-img-element -- already a compressed WebP (at most 100 KB) in Vercel Blob
-          <img className="recipe-photo" src={r.photo.url} alt={`Photo of ${r.title}`} decoding="async" />
+          <img className="recipe-photo" src={r.photo.url} alt={`Photo of ${r.title}`} fetchPriority="high" />
         )}
         {r.description && <p className="lead">{r.description}</p>}
 

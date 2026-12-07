@@ -164,7 +164,7 @@ Every choice is limited by two constraints. **Everything has to run at $0 with n
 
 - **Choice:** search words match the title, cuisine, and description with full-text search, or a title close to the words typed (`pg_trgm` word similarity of 0.5 or more, so "chiken cury" finds "Chicken Curry"). "Best match" adds the two scores; "Newest" uses `parsed_at`. Several tags must all match; one cuisine at a time. The whole search is in the page address, so it can be bookmarked and works without JavaScript. One database request per search.
 - **Why:** meets NFR-1 and NFR-7: 100 ms or less locally with 20,000 recipes.
-- **Still to do:** measure NFR-7 on Neon, not only locally.
+- **Measured on Neon (2026-12-06):** with 20,000 recipes every search took 210 ms or less (`tests/scale.test.ts`; see `docs/performance.md`).
 
 ---
 
