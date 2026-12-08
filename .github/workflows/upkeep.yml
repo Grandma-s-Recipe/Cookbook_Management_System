@@ -1,0 +1,57 @@
+# Upkeep reminder and keep-alive.
+#
+# Runs on the 8th of every month at about 5 PM Central (22:58 UTC).
+# 1. Keep-alive: re-enables this workflow and the nightly backup through the
+#    GitHub API. GitHub pauses scheduled workflows in a public repository after
+#    60 days with no repository activity; re-enabling them resets that count.
+#    This is a common workaround, not something GitHub documents.
+# 2. Reminder: in March, June, September and December, opens an issue with the
+#    upkeep checklist and assigns it to the repository owner, so GitHub emails it.
+#    Close the issue when the checklist is done.
+#
+# Run it by hand from the Actions tab (Run workflow) to test it; a manual run
+# always opens the issue.
+
+name: Upkeep reminder
+
+on:
+  schedule:
+    - cron: '58 22 8 * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  issues: write
+
+jobs:
+  upkeep:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Keep scheduled workflows enabled
+        run: |
+          gh workflow enable backup.yml
+          gh workflow enable upkeep.yml
+
+      - name: Open the quarterly checklist issue
+        run: |
+          month=$(date -u +%m)
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && ! echo "03 06 09 12" | grep -qw "$month"; then
+            echo "Not a reminder month ($month); keep-alive only."
+            exit 0
+          fi
+          cat > body.md <<'EOF'
+          Quarterly upkeep, about 10 minutes. Close this issue when done.
+
+          - [ ] Sign in to **Brevo**. Free accounts unused for 4 months are deleted, which would stop the verification, password-reset and email-change emails. Read any Brevo warning emails.
+          - [ ] Sign in to **forkful.app@outlook.com**. The mailbox freezes after 1 year without a sign-in and the account closes after 2 years; the address can't be recreated.
+          - [ ] **Actions → Nightly backup**: check the latest runs succeeded. If it shows as disabled, click **Enable workflow**, then **Run workflow**.
+          - [ ] Glance at usage: the admin console's storage numbers, the Neon dashboard (free plan: 100 CU-hours a month, 1 GB storage) and the Vercel dashboard (project not paused).
+          - [ ] Optional: check **Security** for Dependabot alerts.
+          EOF
+          gh issue create \
+            --title "Quarterly upkeep: $(date -u +%B\ %Y)" \
+            --body-file body.md \
+            --assignee "${{ github.repository_owner }}"
