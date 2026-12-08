@@ -6,7 +6,8 @@
 #    60 days with no repository activity; re-enabling them resets that count.
 #    This is a common workaround, not something GitHub documents.
 # 2. Reminder: in March, June, September and December, opens an issue with the
-#    upkeep checklist and assigns it to the repository owner, so GitHub emails it.
+#    upkeep checklist and assigns it to github.actor (whoever last changed this
+#    file's schedule, or whoever ran it by hand), so GitHub emails them.
 #    Close the issue when the checklist is done.
 #
 # Run it by hand from the Actions tab (Run workflow) to test it; a manual run
@@ -54,4 +55,4 @@ jobs:
           gh issue create \
             --title "Quarterly upkeep: $(date -u +%B\ %Y)" \
             --body-file body.md \
-            --assignee "${{ github.repository_owner }}"
+            --assignee "${{ github.actor }}"
